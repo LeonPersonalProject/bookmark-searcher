@@ -11,6 +11,12 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, () => {
   'use strict';
 
+  function getSearchModeByShortcut(event) {
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null;
+    const key = { Digit1: '1', Digit2: '2', Digit3: '3' }[event.code] || event.key;
+    return { 1: 'bookmark', 2: 'google', 3: 'baidu' }[key] || null;
+  }
+
   function getShortcutIntent(event, state = {}) {
     const key = event.key;
     const primaryKey = Boolean(event.ctrlKey || event.metaKey);
@@ -60,5 +66,5 @@
     return null;
   }
 
-  return { getShortcutIntent };
+  return { getSearchModeByShortcut, getShortcutIntent };
 }));

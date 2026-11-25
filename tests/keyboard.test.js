@@ -1,10 +1,22 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { getShortcutIntent } = require('../keyboard.js');
+const { getShortcutIntent, getSearchModeByShortcut } = require('../keyboard.js');
 
 function keyboardEvent(key, modifiers = {}) {
   return { key, ...modifiers };
 }
+
+test('Alt+1/2/3 切换搜索模式并排除其他组合键', () => {
+  assert.equal(getSearchModeByShortcut(keyboardEvent('1', { altKey: true })), 'bookmark');
+  assert.equal(getSearchModeByShortcut(keyboardEvent('2', { altKey: true })), 'google');
+  assert.equal(getSearchModeByShortcut(keyboardEvent('3', { altKey: true })), 'baidu');
+  assert.equal(getSearchModeByShortcut(keyboardEvent('™', { altKey: true, code: 'Digit2' })), 'google');
+  assert.equal(getSearchModeByShortcut(keyboardEvent('1')), null);
+  assert.equal(getSearchModeByShortcut(keyboardEvent('4', { altKey: true })), null);
+  for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey']) {
+    assert.equal(getSearchModeByShortcut(keyboardEvent('2', { altKey: true, [modifier]: true })), null);
+  }
+});
 
 test('支持返回上级和进入文件夹快捷键', () => {
   assert.equal(

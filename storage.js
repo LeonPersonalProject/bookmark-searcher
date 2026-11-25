@@ -53,7 +53,7 @@
 
       getHistory() {
         return callStorage('local', 'get', [
-          'recentBookmarks', 'searchHistory', 'usageStats', 'pinnedBookmarkIds'
+          'recentBookmarks', 'searchHistory', 'webSearchHistory', 'usageStats', 'pinnedBookmarkIds'
         ]);
       },
 

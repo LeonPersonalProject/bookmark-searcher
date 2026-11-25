@@ -63,6 +63,10 @@ function createPopup(items = [
     setAttribute(name, value) { this.attributes.set(name, String(value)); }
     getAttribute(name) { return this.attributes.get(name) ?? null; }
     removeAttribute(name) { this.attributes.delete(name); }
+    toggleAttribute(name, force) {
+      if (force) this.setAttribute(name, '');
+      else this.removeAttribute(name);
+    }
     addEventListener(type, callback) {
       if (!this.listeners.has(type)) this.listeners.set(type, []);
       this.listeners.get(type).push(callback);
@@ -87,6 +91,9 @@ function createPopup(items = [
       const excluded = selector.match(/:not\(([^)]+)\)/)?.[1];
       if (excluded && this.matches(excluded)) return false;
       const basic = selector.replace(/:not\([^)]+\)/g, '');
+      const modeSelector = basic.match(/\[data-search-mode(?:="([^"]+)")?\]/);
+      if (modeSelector && (this.dataset.searchMode === undefined
+        || (modeSelector[1] && this.dataset.searchMode !== modeSelector[1]))) return false;
       const tag = basic.match(/^[a-z]+/i)?.[0];
       if (tag && this.tagName !== tag.toUpperCase()) return false;
       return [...basic.matchAll(/\.([\w-]+)/g)]
@@ -130,6 +137,10 @@ function createPopup(items = [
       }
     }
     select() {}
+    setSelectionRange(start, end) {
+      this.selectionStart = start;
+      this.selectionEnd = end;
+    }
     scrollIntoView() {}
   }
 
@@ -142,6 +153,16 @@ function createPopup(items = [
     document.appendChild(element);
   }
   document.getElementById = id => elements.get(id);
+  for (const mode of ['bookmark', 'google', 'baidu']) {
+    const option = new Element('button');
+    option.dataset.searchMode = mode;
+    option.className = `mode-option${mode === 'bookmark' ? ' selected' : ''}`;
+    const check = new Element('span');
+    check.className = 'mode-option-check';
+    check.hidden = mode !== 'bookmark';
+    option.appendChild(check);
+    elements.get('searchModeMenu').appendChild(option);
+  }
   document.createElement = tag => new Element(tag);
   document.createDocumentFragment = () => new Element('#fragment');
   // The popup's theme and platform shortcut controls are unrelated to selection.
@@ -150,10 +171,31 @@ function createPopup(items = [
   let nextTimer = 0;
   const timers = new Map();
   const opened = [];
+  const tabCalls = [];
+  const settingsWrites = [];
+  const historyWrites = [];
+  const chrome = {
+    bookmarks: {},
+    runtime: {},
+    storage: {
+      sync: {
+        get(keys, callback) { callback({}); },
+        set(snapshot, callback) { settingsWrites.push(snapshot); callback(); }
+      },
+      local: {
+        get(keys, callback) { callback({}); },
+        set(snapshot, callback) { historyWrites.push(snapshot); callback(); }
+      }
+    },
+    tabs: {
+      create(options, callback) { tabCalls.push({ method: 'create', options }); callback(); },
+      update(options, callback) { tabCalls.push({ method: 'update', options }); callback(); }
+    }
+  };
   const context = vm.createContext({
     console, URL, Element, HTMLElement: Element, HTMLImageElement: Element,
     document, navigator: { platform: 'Linux' },
-    chrome: { bookmarks: {} },
+    chrome,
     window: {
       BookmarkSearchCore: searchCore,
       BookmarkKeyboardCore: keyboardCore,
@@ -171,7 +213,8 @@ function createPopup(items = [
     },
     clearTimeout: id => timers.delete(id),
     queueMicrotask: callback => callback(),
-    recordOpen: (url, bookmark, disposition) => opened.push({ url, id: bookmark.id, disposition })
+    recordOpen: (url, bookmark, disposition) => opened.push({ url, id: bookmark.id, disposition }),
+    recordHistoryWrite: snapshot => historyWrites.push(snapshot)
   });
   const run = source => vm.runInContext(source, context);
   run(popupSource);
@@ -180,7 +223,7 @@ function createPopup(items = [
       recordOpen(url, bookmark, disposition);
       return Promise.resolve();
     };
-    ${stubHistoryWrites ? 'saveHistory = () => Promise.resolve();' : ''}
+    ${stubHistoryWrites ? 'storageAdapter.saveHistory = snapshot => { recordHistoryWrite(snapshot); return Promise.resolve(); };' : ''}
     allItems = ${JSON.stringify(items)}.map(item => prepareSearchItem({
       type: 'bookmark', path: '根目录', parentId: null, ...item
     }));
@@ -191,14 +234,18 @@ function createPopup(items = [
       if (item.type === 'folder') foldersById.set(String(item.id), item);
     });
     bindEventListeners();
+    storageReady = true;
+    searchModeButton.disabled = false;
+    syncSearchModeUI();
     searchInput.focus();
     updateView();
   `);
 
   const input = elements.get('searchInput');
   return {
-    run, input, opened, document, elements,
+    run, input, opened, tabCalls, settingsWrites, historyWrites, document, elements,
     key: (key, modifiers = {}) => input.dispatch('keydown', { key, ...modifiers }),
+    setMode: mode => run(`switchSearchMode(${JSON.stringify(mode)})`),
     type(value) {
       input.value = value;
       input.dispatch('input');

@@ -15,6 +15,10 @@
   'use strict';
 
   const domainPrefix = 'domain:';
+  const webSearchEngines = {
+    google: { label: 'Google', badge: 'G', url: 'https://www.google.com/search', queryParam: 'q' },
+    baidu: { label: '百度', badge: '百', url: 'https://www.baidu.com/s', queryParam: 'wd' }
+  };
   const titleCollator = new Intl.Collator('zh-CN', { sensitivity: 'base' });
   const pinyinIndexCache = new WeakMap();
   const graphemeSegmenter = typeof Intl.Segmenter === 'function'
@@ -26,6 +30,24 @@
       .normalize('NFKC')
       .trim()
       .toLocaleLowerCase();
+  }
+
+  function normalizeSearchMode(value) {
+    return value === 'google' || value === 'baidu' ? value : 'bookmark';
+  }
+
+  function getWebSearchEngine(value) {
+    const mode = normalizeSearchMode(value);
+    return mode === 'bookmark' ? null : { mode, ...webSearchEngines[mode] };
+  }
+
+  function buildWebSearchUrl(mode, value) {
+    const engine = getWebSearchEngine(mode);
+    const keyword = String(value || '').trim();
+    if (!engine || !keyword) return '';
+    const url = new URL(engine.url);
+    url.searchParams.set(engine.queryParam, keyword);
+    return url.toString();
   }
 
   function parseSearchQuery(value) {
@@ -336,11 +358,14 @@
   }
 
   return {
+    buildWebSearchUrl,
     fuzzyMatch,
     getSearchDomain,
     getUsageScore,
+    getWebSearchEngine,
     getMatchDetails,
     matchesDomain,
+    normalizeSearchMode,
     normalizeSearchText,
     parseSearchQuery,
     prepareSearchItem,

@@ -18,6 +18,7 @@ let settingsAnimationGeneration = 0;
 let historySelectedIndex = -1;
 let recentBookmarks = [];
 let searchHistory = [];
+let webSearchHistory = { google: [], baidu: [] };
 let usageStats = {};
 let lastFocusedElement = null;
 let confirmLastFocusedElement = null;
@@ -36,6 +37,8 @@ let searchScope = 'folder';
 let navigationStack = [];
 let bookmarkLoadGeneration = 0;
 let bookmarkViewGeneration = 0;
+let bookmarkLoadFailed = false;
+let storageReady = false;
 let pinWriteBusy = false;
 const faviconUrlCache = new Map();
 const failedFaviconDomains = new Set();
@@ -58,6 +61,7 @@ let settings = {
   colorTheme: 'classic',
   showFavicon: true,
   fuzzySearch: false,
+  searchMode: 'bookmark',
   recentExpanded: false,
   pinnedExpanded: false
 };
@@ -68,16 +72,26 @@ const {
   parseSearchQuery,
   prepareSearchItem,
   searchAndRank,
-  getMatchDetails
+  getMatchDetails,
+  normalizeSearchMode,
+  getWebSearchEngine,
+  buildWebSearchUrl
 } = window.BookmarkSearchCore;
-const { getShortcutIntent } = window.BookmarkKeyboardCore;
+const { getShortcutIntent, getSearchModeByShortcut } = window.BookmarkKeyboardCore;
 
 // ==================== DOM 元素引用 ====================
 const searchInput = document.getElementById('searchInput');
 const searchShortcut = document.getElementById('searchShortcut');
+const searchModeButton = document.getElementById('searchModeButton');
+const searchModeBadge = document.getElementById('searchModeBadge');
+const searchModeBookmarkIcon = document.getElementById('searchModeBookmarkIcon');
+const searchModeLabel = document.getElementById('searchModeLabel');
+const searchModeMenu = document.getElementById('searchModeMenu');
+const searchModeOptions = [...searchModeMenu.querySelectorAll('[data-search-mode]')];
 const clearSearchButton = document.getElementById('clearSearchButton');
 const searchHistoryEl = document.getElementById('searchHistory');
 const breadcrumb = document.getElementById('breadcrumb');
+const webContextLabel = document.getElementById('webContextLabel');
 const resultCount = document.getElementById('resultCount');
 const contentArea = document.getElementById('contentArea');
 const recentSection = document.getElementById('recentSection');
@@ -90,6 +104,9 @@ const resultsMeta = document.getElementById('resultsMeta');
 const resultsContainer = document.getElementById('results');
 const resultsMore = document.getElementById('resultsMore');
 const emptyState = document.getElementById('emptyState');
+const emptyStateIcon = document.getElementById('emptyStateIcon');
+const webEmptyBadge = document.getElementById('webEmptyBadge');
+const webEmptyShortcut = document.getElementById('webEmptyShortcut');
 const errorToast = document.getElementById('errorToast');
 const settingsButton = document.getElementById('settingsButton');
 const settingsPanel = document.getElementById('settingsPanel');
@@ -121,6 +138,9 @@ const shortcutHelpButton = document.getElementById('shortcutHelpButton');
 const shortcutHelp = document.getElementById('shortcutHelp');
 const closeShortcutHelp = document.getElementById('closeShortcutHelp');
 const enterActionLabel = document.getElementById('enterActionLabel');
+const resultNavigationHint = document.getElementById('resultNavigationHint');
+const parentFolderHint = document.getElementById('parentFolderHint');
+const webBackgroundHint = document.getElementById('webBackgroundHint');
 const searchScopeButton = document.getElementById('searchScopeButton');
 const toggleRecentButton = document.getElementById('toggleRecentButton');
 const pinnedSection = document.getElementById('pinnedSection');
@@ -137,6 +157,124 @@ const retryLoadButton = document.getElementById('retryLoadButton');
 const shortcutHelpBody = document.getElementById('shortcutHelpBody');
 const pinActionLabel = document.getElementById('pinActionLabel');
 
+function isWebSearchMode() {
+  return settings.searchMode !== 'bookmark';
+}
+
+function getCurrentSearchHistory() {
+  return isWebSearchMode() ? webSearchHistory[settings.searchMode] : searchHistory;
+}
+
+function syncSearchModeUI() {
+  const engine = getWebSearchEngine(settings.searchMode);
+  const isWeb = Boolean(engine);
+  searchModeBadge.hidden = !isWeb;
+  searchModeBookmarkIcon.toggleAttribute('hidden', isWeb);
+  searchModeBadge.textContent = engine?.badge || '';
+  searchModeLabel.textContent = engine?.label || '书签';
+  searchModeButton.setAttribute('aria-label', `切换搜索模式，当前${engine?.label || '书签'}搜索`);
+  searchInput.placeholder = engine ? '输入关键词，按 Enter 搜索' : '搜索书签，输入 / 使用命令';
+  searchInput.setAttribute('aria-label', engine ? `使用 ${engine.label} 搜索` : '搜索书签');
+  webContextLabel.hidden = !isWeb;
+  breadcrumb.hidden = isWeb;
+  resultNavigationHint.hidden = isWeb;
+  parentFolderHint.hidden = isWeb;
+  webBackgroundHint.hidden = !isWeb;
+  searchModeOptions.forEach(option => {
+    const selected = option.dataset.searchMode === settings.searchMode;
+    option.classList.toggle('selected', selected);
+    option.setAttribute('aria-checked', String(selected));
+    const check = option.querySelector('.mode-option-check');
+    if (check) check.hidden = !selected;
+  });
+  updateShortcutLabel();
+  toggleClearButton();
+}
+
+function openSearchModeMenu({ focusCurrent = false } = {}) {
+  hideSearchHistory();
+  searchModeMenu.hidden = false;
+  searchModeButton.setAttribute('aria-expanded', 'true');
+  if (focusCurrent) {
+    const current = searchModeOptions.find(option => option.dataset.searchMode === settings.searchMode);
+    (current || searchModeOptions[0])?.focus();
+  }
+}
+
+function closeSearchModeMenu(restoreFocus = false) {
+  if (searchModeMenu.hidden) return;
+  searchModeMenu.hidden = true;
+  searchModeButton.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) searchModeButton.focus();
+}
+
+function switchSearchMode(value) {
+  if (!storageReady) {
+    showError('正在加载搜索偏好，请稍候');
+    return;
+  }
+  const nextMode = normalizeSearchMode(value);
+  const changed = settings.searchMode !== nextMode;
+  const selectionStart = searchInput.selectionStart;
+  const selectionEnd = searchInput.selectionEnd;
+  clearTimeout(searchTimeout);
+  searchTimeout = null;
+  closeSearchModeMenu();
+  closeBookmarkActions(false);
+  hideSearchHistory();
+  settings.searchMode = nextMode;
+  commandOptions = [];
+  selectedIndex = -1;
+  searchInput.removeAttribute('aria-activedescendant');
+  syncSearchModeUI();
+  updateView();
+  if (changed) persistSettings();
+  searchInput.focus({ preventScroll: true });
+  if (Number.isInteger(selectionStart) && Number.isInteger(selectionEnd)
+    && typeof searchInput.setSelectionRange === 'function') {
+    searchInput.setSelectionRange(selectionStart, selectionEnd);
+  }
+}
+
+function handleSearchModeShortcut(event) {
+  const mode = getSearchModeByShortcut(event);
+  if (!mode) return false;
+  event.preventDefault();
+  switchSearchMode(mode);
+  return true;
+}
+
+function handleSearchModeButtonKeydown(event) {
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    openSearchModeMenu({ focusCurrent: true });
+  } else if (event.key === 'Escape') {
+    event.preventDefault();
+    closeSearchModeMenu(true);
+  }
+}
+
+function handleSearchModeMenuKeydown(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    closeSearchModeMenu(true);
+    return;
+  }
+  if (event.key === 'Tab') {
+    closeSearchModeMenu(true);
+    return;
+  }
+  if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+  event.preventDefault();
+  const currentIndex = searchModeOptions.indexOf(document.activeElement);
+  const nextIndex = event.key === 'Home' ? 0
+    : event.key === 'End' ? searchModeOptions.length - 1
+      : event.key === 'ArrowDown' ? (currentIndex + 1 + searchModeOptions.length) % searchModeOptions.length
+        : (currentIndex - 1 + searchModeOptions.length) % searchModeOptions.length;
+  searchModeOptions[nextIndex]?.focus();
+}
+
 // ==================== 初始化 ====================
 document.addEventListener('DOMContentLoaded', async () => {
   bindEventListeners();
@@ -144,6 +282,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   showLoading(true);
   searchInput.focus();
   const storageResults = await Promise.allSettled([loadSettings(), loadHistory()]);
+  storageReady = true;
+  searchModeButton.disabled = false;
   applyTheme();
   await reloadBookmarkView();
   if (storageResults.some(result => result.status === 'rejected')) {
@@ -159,6 +299,7 @@ async function reloadBookmarkView({ preserveContext = false } = {}) {
     await loadBookmarks();
     if (generation !== bookmarkViewGeneration) return false;
     const historyChanged = pruneHistoryAgainstBookmarks();
+    bookmarkLoadFailed = false;
     loadErrorState.hidden = true;
     showLoading(false);
     displayRecentBookmarks();
@@ -175,9 +316,14 @@ async function reloadBookmarkView({ preserveContext = false } = {}) {
     if (generation !== bookmarkViewGeneration) return false;
     console.error('加载书签失败:', error);
     showLoading(false);
+    bookmarkLoadFailed = true;
     loadErrorMessage.textContent = allItems.length
       ? '暂时无法刷新书签，当前列表仍可使用。'
       : '暂时无法读取书签，请重试。';
+    if (isWebSearchMode()) {
+      renderWebSearch();
+      return false;
+    }
     loadErrorState.hidden = false;
     if (!allItems.length) {
       emptyState.hidden = true;
@@ -193,6 +339,16 @@ async function reloadBookmarkView({ preserveContext = false } = {}) {
 }
 
 function bindEventListeners() {
+  searchModeButton.addEventListener('click', event => {
+    if (searchModeMenu.hidden) openSearchModeMenu({ focusCurrent: event.detail === 0 });
+    else closeSearchModeMenu();
+  });
+  searchModeButton.addEventListener('keydown', handleSearchModeButtonKeydown);
+  searchModeMenu.addEventListener('click', event => {
+    const option = event.target instanceof Element ? event.target.closest('[data-search-mode]') : null;
+    if (option && searchModeMenu.contains(option)) switchSearchMode(option.dataset.searchMode);
+  });
+  searchModeMenu.addEventListener('keydown', handleSearchModeMenuKeydown);
   searchInput.addEventListener('input', handleSearchWithDebounce);
   searchInput.addEventListener('compositionstart', () => {
     isSearchComposing = true;
@@ -301,7 +457,16 @@ function bindEventListeners() {
   });
   shortcutHelp.addEventListener('keydown', handleShortcutHelpKeydown);
   document.addEventListener('keydown', handleGlobalKeyboardShortcuts);
+  document.addEventListener('focusin', event => {
+    if (!searchModeMenu.hidden && event.target !== searchModeButton && !searchModeMenu.contains(event.target)) {
+      closeSearchModeMenu();
+    }
+  });
   document.addEventListener('pointerdown', event => {
+    if (event.target instanceof Element && event.target !== searchModeButton
+      && !searchModeButton.contains(event.target) && !searchModeMenu.contains(event.target)) {
+      closeSearchModeMenu();
+    }
     if (!bookmarkActions.hidden
       && !bookmarkActions.contains(event.target)
       && (!(event.target instanceof Element) || !event.target.closest('.bookmark-action-trigger'))) {
@@ -321,7 +486,7 @@ function bindEventListeners() {
 function updateShortcutLabel() {
   const isMac = navigator.platform.toLowerCase().includes('mac');
   const primaryKeyLabel = isMac ? '⌘' : 'Ctrl';
-  searchShortcut.textContent = isMac ? '⌘ ⇧ K' : 'Ctrl ⇧ K';
+  searchShortcut.textContent = isWebSearchMode() ? 'Enter' : isMac ? '⌘ ⇧ K' : 'Ctrl ⇧ K';
   backgroundShortcutLabels.forEach(label => {
     label.textContent = isMac ? '⌘ Enter' : 'Ctrl Enter';
   });
@@ -443,7 +608,7 @@ function pruneHistoryAgainstBookmarks() {
 }
 
 function isCommandMode() {
-  return searchInput.value.startsWith('/') && !searchInput.value.startsWith('//');
+  return !isWebSearchMode() && searchInput.value.startsWith('/') && !searchInput.value.startsWith('//');
 }
 
 function getSearchText() {
@@ -615,11 +780,125 @@ function captureViewState() {
   };
 }
 
+function renderWebSearch() {
+  const engine = getWebSearchEngine(settings.searchMode);
+  if (!engine) return;
+  const keyword = searchInput.value.trim();
+  closeBookmarkActions(false);
+  hideSearchHistory();
+  commandOptions = [];
+  recentSection.hidden = true;
+  pinnedSection.hidden = true;
+  loadErrorState.hidden = true;
+  searchScopeButton.hidden = true;
+  breadcrumb.hidden = true;
+  webContextLabel.hidden = false;
+  resultsMore.innerHTML = '';
+  resultsMore.hidden = true;
+  resultsContainer.innerHTML = '';
+  resultsContainer.setAttribute('aria-label', '网页搜索动作');
+  resultCount.textContent = engine.label;
+  emptyClearButton.hidden = true;
+  emptyScopeButton.hidden = true;
+  emptyFuzzyButton.hidden = true;
+
+  if (!keyword) {
+    resultsSection.hidden = true;
+    emptyState.hidden = false;
+    emptyStateIcon.hidden = true;
+    webEmptyBadge.hidden = false;
+    webEmptyBadge.textContent = engine.badge;
+    webEmptyShortcut.hidden = false;
+    emptyTitle.textContent = `${engine.label} 搜索`;
+    emptyMessage.textContent = '输入关键词开始网页搜索，按 Enter 在新标签页打开。';
+    setSelectedIndex(-1);
+  } else {
+    emptyState.hidden = true;
+    webEmptyBadge.hidden = true;
+    webEmptyShortcut.hidden = true;
+    resultsSection.hidden = false;
+    resultsTitle.textContent = `${engine.label} 搜索`;
+    resultsMeta.textContent = 'Enter 新标签页';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'bookmark-item web-search-action';
+    button.id = 'web-search-action';
+    button.dataset.index = 0;
+    button.dataset.itemType = 'web-search';
+    button.tabIndex = -1;
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', 'false');
+    button.setAttribute('aria-label', `使用 ${engine.label} 搜索 ${keyword}`);
+    button.innerHTML = `
+      <span class="item-icon"><span class="engine-badge" aria-hidden="true">${engine.badge}</span></span>
+      <span class="item-copy">
+        <span class="bookmark-title">使用 ${engine.label} 搜索</span>
+        <span class="bookmark-meta">“${escapeHtml(keyword)}”</span>
+      </span>
+      <span class="item-enter-hint" aria-hidden="true">Enter 搜索</span>
+    `;
+    resultsContainer.appendChild(button);
+    setSelectedIndex(isSearchComposing ? -1 : 0);
+  }
+  enterActionLabel.textContent = '搜索';
+  syncSearchExpandedState();
+  contentArea.scrollTop = 0;
+}
+
+async function executeWebSearch(disposition = 'foreground') {
+  if (!isWebSearchMode() || isSearchComposing) return;
+  if (!storageReady) {
+    showError('正在加载搜索偏好，请稍候');
+    return;
+  }
+  const keyword = searchInput.value.trim();
+  if (!keyword) {
+    showError('请输入搜索内容');
+    searchInput.focus();
+    return;
+  }
+  const url = buildWebSearchUrl(settings.searchMode, keyword);
+  if (!url) return;
+  recordSearchKeyword({ persist: false });
+  const historyPromise = saveHistory().catch(error => {
+    console.error('保存网页搜索历史失败:', error);
+    showError('网页已打开，但搜索历史未能保存');
+  });
+  try {
+    await openBookmarkTab(url, disposition);
+  } catch (error) {
+    console.error('打开网页搜索失败:', error);
+    showError('无法打开网页搜索，请重试');
+  }
+  await historyPromise;
+}
+
 function updateView({ preserveContext = false, state = null } = {}) {
   clearTimeout(searchTimeout);
   searchTimeout = null;
   const previous = state || (preserveContext ? captureViewState() : null);
   closeBookmarkActions(false);
+  if (isWebSearchMode()) {
+    renderWebSearch();
+    return;
+  }
+  breadcrumb.hidden = false;
+  webContextLabel.hidden = true;
+  loadErrorState.hidden = !bookmarkLoadFailed;
+  if (bookmarkLoadFailed && !allItems.length) {
+    commandOptions = [];
+    resultsContainer.innerHTML = '';
+    resultsMore.hidden = true;
+    recentSection.hidden = true;
+    pinnedSection.hidden = true;
+    resultsSection.hidden = true;
+    emptyState.hidden = true;
+    searchScopeButton.hidden = true;
+    resultCount.textContent = '加载失败';
+    updateNavigation();
+    syncSearchExpandedState();
+    return;
+  }
   if (isCommandMode()) {
     renderCommands();
     return;
@@ -726,6 +1005,9 @@ function displayItems(items, query = parseSearchQuery(''), { append = false, sel
 }
 
 function updateEmptyState(query) {
+  emptyStateIcon.hidden = false;
+  webEmptyBadge.hidden = true;
+  webEmptyShortcut.hidden = true;
   emptyClearButton.hidden = query.isEmpty;
   emptyScopeButton.hidden = query.isEmpty || currentFolderId === null || searchScope === 'all';
   emptyFuzzyButton.hidden = query.isEmpty || settings.fuzzySearch || query.terms.length === 0;
@@ -831,6 +1113,11 @@ function handleResultsFocus(event) {
 }
 
 function handleResultsClick(event) {
+  if (isWebSearchMode()) {
+    const action = event.target instanceof Element ? event.target.closest('.web-search-action') : null;
+    if (action && resultsContainer.contains(action)) executeWebSearch();
+    return;
+  }
   if (isCommandMode()) {
     const button = event.target instanceof Element ? event.target.closest('.bookmark-item') : null;
     if (button && resultsContainer.contains(button) && button.dataset.command) {
@@ -1137,6 +1424,7 @@ function isComposingKey(event) {
 
 function handleKeyNavigation(event) {
   if (isComposingKey(event) || isKeyboardLayerOpen()) return;
+  if (handleSearchModeShortcut(event)) return;
   if (handleCommandKeyboard(event)) return;
   if (handleEnhancedKeyboardShortcut(event)) return;
 
@@ -1163,6 +1451,11 @@ function handleKeyNavigation(event) {
       }
       return;
     }
+  }
+
+  if (isWebSearchMode()) {
+    handleWebSearchKeyboard(event);
+    return;
   }
 
   const bookmarkItems = resultsContainer.querySelectorAll('.bookmark-item');
@@ -1210,8 +1503,22 @@ function handleKeyNavigation(event) {
   }
 }
 
+function handleWebSearchKeyboard(event) {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    handleEscapeNavigation();
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    const disposition = event.shiftKey ? 'current'
+      : event.ctrlKey || event.metaKey ? 'background' : 'foreground';
+    executeWebSearch(disposition);
+  }
+}
+
 function handleGlobalKeyboardShortcuts(event) {
   if (event.defaultPrevented || isKeyboardLayerOpen() || isComposingKey(event)) return;
+  if (handleSearchModeShortcut(event)) return;
+  if (event.target === searchModeButton || searchModeMenu.contains(event.target)) return;
   if (handleCommandKeyboard(event)) return;
   if (handleEnhancedKeyboardShortcut(event)) return;
 
@@ -1220,6 +1527,8 @@ function handleGlobalKeyboardShortcuts(event) {
     handleEscapeNavigation();
     return;
   }
+
+  if (isWebSearchMode()) return;
 
   const focusedResult = document.activeElement instanceof Element
     ? document.activeElement.closest('.bookmark-item')
@@ -1231,10 +1540,15 @@ function handleGlobalKeyboardShortcuts(event) {
 }
 
 function handleEscapeNavigation() {
-  if (!searchHistoryEl.hidden) {
+  if (!searchModeMenu.hidden) {
+    closeSearchModeMenu(true);
+  } else if (!searchHistoryEl.hidden) {
     hideSearchHistory();
   } else if (searchInput.value) {
     clearSearch();
+  } else if (isWebSearchMode()) {
+    if (document.activeElement !== searchInput) searchInput.focus();
+    else window.close();
   } else if (currentFolderId !== null) {
     handleBack();
   } else if (document.activeElement !== searchInput) {
@@ -1259,15 +1573,17 @@ function handleEnhancedKeyboardShortcut(event) {
     'PageDown', 'PageUp', 'F2', 'F10', 'ContextMenu'].includes(event.key)) {
     flushPendingSearch();
   }
-  const selection = usesResults ? getSelectedResultContext() : null;
+  const webMode = isWebSearchMode();
+  const selection = !webMode && usesResults ? getSelectedResultContext() : null;
   const intent = getShortcutIntent(event, {
     hasSelection: Boolean(selection),
-    inFolder: currentFolderId !== null,
+    inFolder: !webMode && currentFolderId !== null,
     isInputFocused: document.activeElement === searchInput,
     searchEmpty: searchInput.value.length === 0,
     selectedType: selection?.item.type || null
   });
   if (!intent) return false;
+  if (webMode && !['focus-search', 'show-shortcuts'].includes(intent)) return false;
   if (!usesResults && !['focus-search', 'show-shortcuts', 'parent-folder'].includes(intent)) return false;
 
   event.preventDefault();
@@ -1451,7 +1767,7 @@ function setSelectedIndex(index) {
   }
   const target = bookmarkItems[selectedIndex >= 0 ? selectedIndex : 0];
   enterActionLabel.textContent = isCommandMode() ? '执行'
-    : target?.dataset.itemType === 'folder' ? '进入' : '打开';
+    : isWebSearchMode() ? '搜索' : target?.dataset.itemType === 'folder' ? '进入' : '打开';
 }
 
 function scrollToSelected({ behavior = 'auto' } = {}) {
@@ -1765,9 +2081,15 @@ function recordSearchKeyword({ persist = true } = {}) {
   const keyword = searchInput.value.trim();
   if (!keyword || isCommandMode()) return;
 
-  searchHistory = searchHistory.filter(item => item.toLowerCase() !== keyword.toLowerCase());
-  searchHistory.unshift(keyword);
-  searchHistory = searchHistory.slice(0, 8);
+  const history = getCurrentSearchHistory()
+    .filter(item => item.toLowerCase() !== keyword.toLowerCase());
+  history.unshift(keyword);
+  const nextHistory = history.slice(0, 8);
+  if (isWebSearchMode()) {
+    webSearchHistory = { ...webSearchHistory, [settings.searchMode]: nextHistory };
+  } else {
+    searchHistory = nextHistory;
+  }
   if (persist) {
     saveHistory().catch(error => {
       console.error('保存搜索历史失败:', error);
@@ -1776,7 +2098,8 @@ function recordSearchKeyword({ persist = true } = {}) {
 }
 
 function showSearchHistory() {
-  if (searchInput.value.trim() || searchHistory.length === 0 || !settingsPanel.hidden) return;
+  const history = getCurrentSearchHistory();
+  if (searchInput.value.trim() || history.length === 0 || !settingsPanel.hidden) return;
 
   searchHistoryEl.innerHTML = '';
   historySelectedIndex = -1;
@@ -1790,7 +2113,7 @@ function showSearchHistory() {
   label.textContent = '最近搜索';
   searchHistoryEl.appendChild(label);
 
-  searchHistory.slice(0, 8).forEach((keyword, index) => {
+  history.slice(0, 8).forEach((keyword, index) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'history-item';
@@ -1824,8 +2147,8 @@ function showSearchHistory() {
   clearButton.className = 'history-item clear-history-item';
   clearButton.setAttribute('role', 'option');
   clearButton.setAttribute('aria-selected', 'false');
-  clearButton.setAttribute('aria-label', '清空搜索历史');
-  clearButton.innerHTML = `${iconSvg('trash')}<span>清空搜索历史</span>`;
+  clearButton.setAttribute('aria-label', '清空全部搜索模式的历史');
+  clearButton.innerHTML = `${iconSvg('trash')}<span>清空全部搜索历史</span>`;
   clearButton.addEventListener('click', clearSearchHistory);
   searchHistoryEl.appendChild(clearButton);
 
@@ -1867,21 +2190,27 @@ function setHistorySelectedIndex(index) {
 async function clearSearchHistory({ focusConfirm = false } = {}) {
   hideSearchHistory();
   const confirmed = await requestConfirmation({
-    title: '清空搜索历史？',
-    message: '保存的搜索关键词将被移除，此操作无法撤销。',
+    title: '清空全部搜索历史？',
+    message: '书签、Google 和百度的搜索关键词都会被移除，此操作无法撤销。',
     confirmLabel: '清空',
     focusConfirm
   });
   if (!confirmed) return;
 
-  const previous = searchHistory;
+  const previous = { searchHistory, webSearchHistory };
   searchHistory = [];
+  webSearchHistory = { google: [], baidu: [] };
+  let written;
   try {
-    await saveHistory();
+    const write = saveHistory();
+    written = { searchHistory, webSearchHistory };
+    await write;
     hideSearchHistory();
-    showError('搜索历史已清空', 'success');
+    showError('全部搜索历史已清空', 'success');
   } catch (error) {
-    searchHistory = previous;
+    if (!written || (searchHistory === written.searchHistory && webSearchHistory === written.webSearchHistory)) {
+      ({ searchHistory, webSearchHistory } = previous);
+    }
     console.error('清空搜索历史失败:', error);
     showError('清空失败，请稍后重试');
   }
@@ -1890,6 +2219,7 @@ async function clearSearchHistory({ focusConfirm = false } = {}) {
 // ==================== 书签操作与编辑 ====================
 function openBookmarkActions(bookmark, { anchor = null, clientX = null, clientY = null } = {}) {
   closeBookmarkActions(false);
+  closeSearchModeMenu();
   hideSearchHistory();
   activeActionBookmark = bookmark;
   actionMenuLastFocusedElement = anchor || document.activeElement;
@@ -2111,16 +2441,12 @@ async function finishBookmarkMutation(successMessage) {
   const generation = ++bookmarkViewGeneration;
   const [historyResult, reloadResult] = await Promise.allSettled([saveHistory(), loadBookmarks()]);
   if (generation !== bookmarkViewGeneration) return;
+  bookmarkLoadFailed = reloadResult.status === 'rejected';
+  if (bookmarkLoadFailed) loadErrorMessage.textContent = `${successMessage}，列表暂时无法刷新。`;
   retryLoadButton.disabled = false;
   displayRecentBookmarks();
   displayPinnedBookmarks();
   updateView({ preserveContext: true });
-  if (reloadResult.status === 'rejected') {
-    loadErrorMessage.textContent = `${successMessage}，列表暂时无法刷新。`;
-    loadErrorState.hidden = false;
-  } else {
-    loadErrorState.hidden = true;
-  }
   const warning = historyResult.status === 'rejected' ? '使用记录未能保存'
     : reloadResult.status === 'rejected' ? '可点击重试刷新列表' : '';
   showError(warning ? `${successMessage}，${warning}` : successMessage, warning ? 'error' : 'success');
@@ -2203,6 +2529,7 @@ function openShortcutHelp() {
   if (!shortcutHelp.hidden) return;
 
   closeBookmarkActions(false);
+  closeSearchModeMenu();
   hideSearchHistory();
   shortcutHelpLastFocusedElement = document.activeElement;
   shortcutHelp.hidden = false;
@@ -2243,6 +2570,7 @@ function openSettings() {
   const generation = ++settingsAnimationGeneration;
   cancelSettingsAnimations();
   closeBookmarkActions(false);
+  closeSearchModeMenu();
   hideSearchHistory();
   lastFocusedElement = document.activeElement;
   settingsPanel.hidden = false;
@@ -2423,22 +2751,29 @@ function toggleFuzzySearch() {
 async function clearHistory() {
   const confirmed = await requestConfirmation({
     title: '清除全部历史？',
-    message: '最近使用的书签和搜索关键词都会被移除，此操作无法撤销。',
+    message: '最近使用的书签，以及书签、Google 和百度的搜索关键词都会被移除，此操作无法撤销。',
     confirmLabel: '全部清除'
   });
   if (!confirmed) return;
 
-  const previous = { recentBookmarks, searchHistory, usageStats };
+  const previous = { recentBookmarks, searchHistory, webSearchHistory, usageStats };
   recentBookmarks = [];
   searchHistory = [];
+  webSearchHistory = { google: [], baidu: [] };
   usageStats = {};
+  let written;
   try {
-    await saveHistory();
+    const write = saveHistory();
+    written = { recentBookmarks, searchHistory, webSearchHistory, usageStats };
+    await write;
     displayRecentBookmarks();
     updateView();
     showError('历史记录已清除', 'success');
   } catch (error) {
-    ({ recentBookmarks, searchHistory, usageStats } = previous);
+    if (!written || (recentBookmarks === written.recentBookmarks && searchHistory === written.searchHistory
+      && webSearchHistory === written.webSearchHistory && usageStats === written.usageStats)) {
+      ({ recentBookmarks, searchHistory, webSearchHistory, usageStats } = previous);
+    }
     console.error('清除历史记录失败:', error);
     showError('清除失败，请稍后重试');
   }
@@ -2455,6 +2790,8 @@ async function loadSettings() {
   for (const key of ['showFavicon', 'fuzzySearch', 'recentExpanded', 'pinnedExpanded']) {
     if (typeof saved[key] === 'boolean') settings[key] = saved[key];
   }
+  settings.searchMode = normalizeSearchMode(saved.searchMode);
+  syncSearchModeUI();
   showFaviconToggle.checked = settings.showFavicon;
   fuzzySearchToggle.checked = settings.fuzzySearch;
   applyTheme();
@@ -2465,6 +2802,7 @@ function saveSettings() {
 }
 
 function persistSettings() {
+  if (!storageReady) return;
   saveSettings().catch(error => {
     console.error('保存设置失败:', error);
     showError('设置未能保存，请稍后重试');
@@ -2475,6 +2813,7 @@ async function loadHistory() {
   const result = await storageAdapter.getHistory();
   recentBookmarks = sanitizeRecentBookmarks(result.recentBookmarks);
   searchHistory = sanitizeSearchHistory(result.searchHistory);
+  webSearchHistory = sanitizeWebSearchHistory(result.webSearchHistory);
   usageStats = sanitizeUsageStats(result.usageStats);
   pinnedBookmarkIds = sanitizePinnedBookmarkIds(result.pinnedBookmarkIds);
 }
@@ -2515,6 +2854,14 @@ function sanitizeSearchHistory(value) {
     .slice(0, 8);
 }
 
+function sanitizeWebSearchHistory(value) {
+  const history = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  return {
+    google: sanitizeSearchHistory(history.google),
+    baidu: sanitizeSearchHistory(history.baidu)
+  };
+}
+
 function sanitizeUsageStats(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
   return Object.fromEntries(
@@ -2535,13 +2882,19 @@ function sanitizeUsageStats(value) {
 }
 
 function saveHistory() {
+  if (!storageReady) return Promise.resolve();
   recentBookmarks = sanitizeRecentBookmarks(recentBookmarks);
   searchHistory = sanitizeSearchHistory(searchHistory);
+  webSearchHistory = sanitizeWebSearchHistory(webSearchHistory);
   usageStats = sanitizeUsageStats(usageStats);
   pinnedBookmarkIds = sanitizePinnedBookmarkIds(pinnedBookmarkIds);
   return storageAdapter.saveHistory({
     recentBookmarks: recentBookmarks.map(item => ({ ...item })),
     searchHistory: [...searchHistory],
+    webSearchHistory: {
+      google: [...webSearchHistory.google],
+      baidu: [...webSearchHistory.baidu]
+    },
     usageStats: Object.fromEntries(Object.entries(usageStats).map(([id, usage]) => [id, { ...usage }])),
     pinnedBookmarkIds: [...pinnedBookmarkIds]
   });
@@ -2574,6 +2927,7 @@ function showError(message, type = 'error') {
 
 // ==================== 自定义确认对话框 ====================
 function requestConfirmation({ title, message, confirmLabel = '确认', focusConfirm = false }) {
+  closeSearchModeMenu();
   if (confirmResolver) {
     closeConfirmation(false);
   }

@@ -88,6 +88,19 @@ test('搜索历史与结果容器提供 listbox 导航语义', () => {
   }
 });
 
+test('搜索模式菜单提供三种模式、快捷键和单选语义', () => {
+  const modes = [...html.matchAll(/data-search-mode="([^"]+)"/g)].map(match => match[1]);
+  assert.deepEqual(modes, ['bookmark', 'google', 'baidu']);
+  assert.match(html, /id="searchModeButton"[\s\S]*?aria-haspopup="menu"/);
+  assert.match(html, /id="searchModeMenu"[\s\S]*?role="menu"/);
+  assert.equal((html.match(/role="menuitemradio"/g) || []).length, 3);
+  for (const shortcut of ['Alt 1', 'Alt 2', 'Alt 3']) {
+    assert.ok(html.includes(shortcut), `缺少 ${shortcut} 提示`);
+  }
+  assert.match(popupScript, /function switchSearchMode\(value\)/);
+  assert.match(popupScript, /function executeWebSearch\(disposition = 'foreground'\)/);
+});
+
 test('动态列表项同步 option 选中状态与搜索展开状态', () => {
   assert.match(popupScript, /setAttribute\('role', 'option'\)/);
   assert.match(popupScript, /setAttribute\('aria-selected', 'false'\)/);

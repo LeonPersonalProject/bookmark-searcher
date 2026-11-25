@@ -19,8 +19,9 @@ fs.mkdirSync(output, { recursive: true });
 
 function installFixture(failures = {}) {
   const initial = {
-    settings: { themeMode: 'light', colorTheme: 'candy', showFavicon: false, fuzzySearch: false },
+    settings: { themeMode: 'light', colorTheme: 'candy', showFavicon: false, fuzzySearch: false, searchMode: 'bookmark' },
     searchHistory: ['设计', '开发'],
+    webSearchHistory: { google: [], baidu: [] },
     recentBookmarks: [0, 1, 2, 3].map(index => ({
       id: `bulk-${index}`, title: `条目 ${String(index).padStart(3, '0')}`,
       url: `https://www.example.net/item-${index}`, path: '书签栏 / 大量书签', parentId: 'bulk'
@@ -60,7 +61,7 @@ function installFixture(failures = {}) {
   let saved;
   try { saved = JSON.parse(sessionStorage.getItem('bookmark-check-storage')); } catch {}
   const data = saved || initial;
-  window.__fixture = { data, tree, failures, opened: [], writes: 0 };
+  window.__fixture = { data, tree, failures, opened: [], tabCalls: [], writes: 0 };
   const runtime = {};
   const respond = (callback, value, error) => {
     queueMicrotask(() => {
@@ -111,8 +112,16 @@ function installFixture(failures = {}) {
       }
     },
     tabs: {
-      create(options, callback) { window.__fixture.opened.push(options); respond(callback); },
-      update(options, callback) { window.__fixture.opened.push(options); respond(callback); }
+      create(options, callback) {
+        window.__fixture.opened.push(options);
+        window.__fixture.tabCalls.push({ method: 'create', options });
+        respond(callback);
+      },
+      update(options, callback) {
+        window.__fixture.opened.push(options);
+        window.__fixture.tabCalls.push({ method: 'update', options });
+        respond(callback);
+      }
     }
   };
 }
@@ -591,6 +600,17 @@ function installFixture(failures = {}) {
           await page.keyboard.press('Escape');
           await search('no-such-bookmark');
           await audit(name, 'empty', '.container');
+          await page.evaluate(() => switchSearchMode('google'));
+          await audit(name, 'web empty', '.container');
+          await page.evaluate(() => openSearchModeMenu());
+          await audit(name, 'search mode menu', '#searchModeMenu');
+          await page.evaluate(() => {
+            closeSearchModeMenu();
+            searchInput.value = '开发';
+            updateView();
+          });
+          await audit(name, 'web result', '.container');
+          await page.evaluate(() => switchSearchMode('bookmark'));
           await page.evaluate(() => { showError('Contrast error'); });
           await audit(name, 'error toast', '.container');
           await page.evaluate(() => { showError('Contrast success', 'success'); });
@@ -608,6 +628,10 @@ function installFixture(failures = {}) {
       failedPage.on('pageerror', error => errors.push(error.message));
       await failedPage.addInitScript(installFixture, { tree: true, get: true });
       await failedPage.goto(pathToFileURL(path.join(project, 'popup.html')).href);
+      await failedPage.locator('#loadErrorState').waitFor({ state: 'visible' });
+      await failedPage.evaluate(() => switchSearchMode('google'));
+      await failedPage.locator('#loadErrorState').waitFor({ state: 'hidden' });
+      await failedPage.evaluate(() => switchSearchMode('bookmark'));
       await failedPage.locator('#loadErrorState').waitFor({ state: 'visible' });
       await failedPage.evaluate(() => { __fixture.failures.tree = false; });
       await failedPage.locator('#retryLoadButton').click();
@@ -647,6 +671,113 @@ function installFixture(failures = {}) {
         }
       }
       await visualPage.close();
+    });
+
+    await check('三种搜索模式、网页打开方式、独立历史与模式记忆', async () => {
+      const modePage = await browser.newPage({ viewport: { width: 400, height: 600 }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+      modePage.on('pageerror', error => errors.push(error.message));
+      await modePage.addInitScript(installFixture);
+      const modeInput = modePage.locator('#searchInput');
+      try {
+        await modePage.goto(pathToFileURL(path.join(project, 'popup.html')).href);
+        await modePage.locator('[data-item-id="bar"]').waitFor();
+        await modeInput.fill('/theme dark');
+        await modePage.locator('#searchModeButton').focus();
+        await modePage.keyboard.press('Enter');
+        await modePage.locator('#searchModeMenu').waitFor({ state: 'visible' });
+        assert.equal(await modePage.evaluate(() => document.activeElement.dataset.searchMode), 'bookmark');
+        await modePage.keyboard.press('ArrowDown');
+        await modePage.keyboard.press('Enter');
+        assert.equal(await modePage.evaluate(() => settings.searchMode), 'google');
+        assert.equal(await modeInput.inputValue(), '/theme dark');
+        assert.equal(await modePage.evaluate(() => settings.themeMode), 'light');
+        assert.equal(await modePage.evaluate(() => commandOptions.length), 0);
+        assert.equal(await modePage.locator('#searchModeBookmarkIcon').isVisible(), false);
+        assert.equal(await modePage.locator('#searchModeBadge').isVisible(), true);
+
+        await modePage.locator('#searchModeButton').click();
+        await modePage.locator('#searchModeMenu').waitFor({ state: 'visible' });
+        assert.equal(await modePage.locator('#searchModeMenu [data-search-mode]').count(), 3);
+        assert.equal(await modePage.locator('[data-search-mode="google"]').getAttribute('aria-checked'), 'true');
+        await modePage.locator('[data-search-mode="google"]').click();
+        await modePage.locator('#searchModeMenu').waitFor({ state: 'hidden' });
+        await modePage.locator('#searchModeButton').focus();
+        await modePage.keyboard.press('Space');
+        await modePage.locator('#searchModeMenu').waitFor({ state: 'visible' });
+        assert.equal(await modePage.evaluate(() => document.activeElement.dataset.searchMode), 'google');
+        await modePage.keyboard.press('Tab');
+        await modePage.locator('#searchModeMenu').waitFor({ state: 'hidden' });
+        assert.equal(await modeInput.inputValue(), '/theme dark');
+
+        await modeInput.press('Enter');
+        await modePage.waitForFunction(() => __fixture.tabCalls.length === 1);
+        await modeInput.press('Control+Enter');
+        await modePage.waitForFunction(() => __fixture.tabCalls.length === 2);
+        await modeInput.press('Shift+Enter');
+        await modePage.waitForFunction(() => __fixture.tabCalls.length === 3);
+        const googleCalls = await modePage.evaluate(() => __fixture.tabCalls.slice(0, 3));
+        assert.equal(googleCalls[0].method, 'create');
+        assert.equal(googleCalls[0].options.active, true);
+        assert.equal(googleCalls[1].options.active, false);
+        assert.equal(googleCalls[2].method, 'update');
+        for (const call of googleCalls) {
+          assert.equal(new URL(call.options.url).searchParams.get('q'), '/theme dark');
+        }
+
+        await modeInput.press('Alt+3');
+        await modeInput.fill('百度 & 测试');
+        await modeInput.press('Enter');
+        await modePage.waitForFunction(() => __fixture.tabCalls.length === 4);
+        const baiduCall = await modePage.evaluate(() => __fixture.tabCalls[3]);
+        assert.equal(new URL(baiduCall.options.url).searchParams.get('wd'), '百度 & 测试');
+        await modePage.waitForFunction(() => __fixture.data.webSearchHistory.baidu[0] === '百度 & 测试');
+        assert.equal(await modePage.evaluate(() => __fixture.data.webSearchHistory.google[0]), '/theme dark');
+        assert.deepEqual(await modePage.evaluate(() => __fixture.data.searchHistory), ['设计', '开发']);
+
+        const previousCalls = await modePage.evaluate(() => __fixture.tabCalls.length);
+        await modeInput.fill('');
+        await modeInput.press('Enter');
+        assert.equal(await modePage.evaluate(() => __fixture.tabCalls.length), previousCalls);
+        assert.match(await modePage.locator('#errorToast').textContent(), /请输入搜索内容/);
+        await modePage.evaluate(() => { hideSearchHistory(); showSearchHistory(); });
+        assert.deepEqual(await modePage.locator('#searchHistory .history-text').allTextContents(), ['百度 & 测试']);
+        await modeInput.press('Alt+2');
+        await modePage.evaluate(() => { hideSearchHistory(); showSearchHistory(); });
+        assert.deepEqual(await modePage.locator('#searchHistory .history-text').allTextContents(), ['/theme dark']);
+
+        await modeInput.press('Alt+3');
+        await modePage.waitForFunction(() => __fixture.data.settings.searchMode === 'baidu');
+        await modePage.reload();
+        await modePage.waitForFunction(() => settings.searchMode === 'baidu' && searchModeLabel.textContent === '百度');
+        await modePage.locator('#emptyState').waitFor({ state: 'visible' });
+        await modePage.evaluate(() => { hideSearchHistory(); showSearchHistory(); });
+        assert.deepEqual(await modePage.locator('#searchHistory .history-text').allTextContents(), ['百度 & 测试']);
+        await modePage.evaluate(() => { hideSearchHistory(); clearTimeout(toastTimeout); errorToast.hidden = true; });
+
+        for (const theme of ['classic', 'ocean', 'matcha', 'mono', 'sunset', 'candy']) {
+          await modePage.evaluate(theme => {
+            settings.colorTheme = theme;
+            settings.themeMode = 'light';
+            applyTheme();
+            switchSearchMode('google');
+            openSearchModeMenu();
+          }, theme);
+          assert.equal(await modePage.evaluate(() => document.documentElement.scrollWidth > 400), false);
+          assert.ok(await modeInput.evaluate(element => element.getBoundingClientRect().width) > 100);
+          assert.equal(await modePage.locator('.shortcut-footer').evaluate(element => element.scrollWidth > element.clientWidth), false);
+          await modePage.screenshot({ animations: 'disabled', path: path.join(output, `search-mode-${theme}-light-menu.png`) });
+          await modePage.evaluate(() => {
+            settings.themeMode = 'dark';
+            applyTheme();
+            closeSearchModeMenu();
+            searchInput.value = 'Chrome 扩展开发';
+            updateView();
+          });
+          await modePage.screenshot({ animations: 'disabled', path: path.join(output, `search-mode-${theme}-dark-query.png`) });
+        }
+      } finally {
+        await modePage.close();
+      }
     });
     assert.deepEqual(errors, [], '浏览器不应出现未捕获的运行时错误');
     console.log(`浏览器检查全部通过。截图：${output}`);

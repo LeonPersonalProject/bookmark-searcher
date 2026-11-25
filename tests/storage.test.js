@@ -32,7 +32,7 @@ test('设置使用 sync，历史和固定书签使用 local，缺失结果返回
   assert.equal(calls[0].areaName, 'sync');
   assert.deepEqual(calls[0].keys, ['settings']);
   assert.equal(calls[1].areaName, 'local');
-  assert.deepEqual(calls[1].keys, ['recentBookmarks', 'searchHistory', 'usageStats', 'pinnedBookmarkIds']);
+  assert.deepEqual(calls[1].keys, ['recentBookmarks', 'searchHistory', 'webSearchHistory', 'usageStats', 'pinnedBookmarkIds']);
   calls[0].callback({ settings: { colorTheme: 'candy' } });
   calls[1].callback();
   assert.deepEqual(await settings, { settings: { colorTheme: 'candy' } });
@@ -41,7 +41,13 @@ test('设置使用 sync，历史和固定书签使用 local，缺失结果返回
 
 test('历史读取保留原始数据，交由调用方清洗', async () => {
   const { adapter, calls } = createChrome();
-  const value = { recentBookmarks: [], searchHistory: ['Atlas'], usageStats: {}, pinnedBookmarkIds: ['42'] };
+  const value = {
+    recentBookmarks: [],
+    searchHistory: ['Atlas'],
+    webSearchHistory: { google: ['Browser'], baidu: ['扩展'] },
+    usageStats: {},
+    pinnedBookmarkIds: ['42']
+  };
   const pending = adapter.getHistory();
   calls[0].callback(value);
   assert.deepEqual(await pending, value);

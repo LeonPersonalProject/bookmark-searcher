@@ -24,10 +24,25 @@
 
     <section class="search-section" role="search">
       <div class="search-box">
-        <svg data-icon="search" class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="11" r="6.5"></circle>
-          <path d="m16 16 4 4"></path>
-        </svg>
+        <button
+          id="searchModeButton"
+          class="search-mode-button"
+          type="button"
+          aria-label="切换搜索模式，当前书签搜索"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls="searchModeMenu"
+          title="切换搜索模式（Alt+1/2/3）"
+          disabled
+        >
+          <span id="searchModeBadge" class="engine-badge" aria-hidden="true" hidden></span>
+          <svg id="searchModeBookmarkIcon" data-icon="search" class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="m16 16 4 4"></path>
+          </svg>
+          <span id="searchModeLabel">书签</span>
+          <span class="mode-chevron" aria-hidden="true">⌄</span>
+        </button>
         <input
           type="search"
           id="searchInput"
@@ -47,6 +62,25 @@
             <path d="m8 8 8 8M16 8l-8 8"></path>
           </svg>
         </button>
+        <div id="searchModeMenu" class="mode-menu" role="menu" aria-label="搜索模式" hidden>
+          <div class="mode-menu-label">选择搜索模式</div>
+          <button class="mode-option selected" type="button" role="menuitemradio" aria-checked="true" data-search-mode="bookmark">
+            <span class="mode-option-icon"><svg data-icon="search" viewBox="0 0 24 24" aria-hidden="true"></svg></span>
+            <span class="mode-option-copy"><span class="mode-option-title">书签搜索</span><span class="mode-option-subtitle">搜索本地书签</span></span>
+            <span class="mode-option-trailing"><span class="mode-option-check" aria-hidden="true">✓</span><kbd>Alt 1</kbd></span>
+          </button>
+          <button class="mode-option" type="button" role="menuitemradio" aria-checked="false" data-search-mode="google">
+            <span class="engine-badge" aria-hidden="true">G</span>
+            <span class="mode-option-copy"><span class="mode-option-title">Google 搜索</span><span class="mode-option-subtitle">google.com</span></span>
+            <span class="mode-option-trailing"><span class="mode-option-check" aria-hidden="true" hidden>✓</span><kbd>Alt 2</kbd></span>
+          </button>
+          <button class="mode-option" type="button" role="menuitemradio" aria-checked="false" data-search-mode="baidu">
+            <span class="engine-badge" aria-hidden="true">百</span>
+            <span class="mode-option-copy"><span class="mode-option-title">百度搜索</span><span class="mode-option-subtitle">baidu.com</span></span>
+            <span class="mode-option-trailing"><span class="mode-option-check" aria-hidden="true" hidden>✓</span><kbd>Alt 3</kbd></span>
+          </button>
+          <div class="mode-menu-footer">切换保留关键词 · 记住上次模式</div>
+        </div>
         <div
           id="searchHistory"
           class="search-history"
@@ -59,6 +93,7 @@
     </section>
 
     <div class="context-bar">
+      <span id="webContextLabel" class="web-context-label" hidden>网页搜索</span>
       <nav id="breadcrumb" class="breadcrumb" aria-label="书签路径"></nav>
       <button id="searchScopeButton" class="search-scope-button" type="button" hidden>当前文件夹及子目录</button>
       <span id="resultCount" class="result-count" aria-live="polite">加载中…</span>
@@ -119,14 +154,16 @@
       </section>
 
       <section class="empty-state" id="emptyState" aria-live="polite" hidden>
-        <span class="empty-icon" aria-hidden="true">
+        <span id="emptyStateIcon" class="empty-icon" aria-hidden="true">
           <svg data-icon="search" viewBox="0 0 24 24">
             <circle cx="11" cy="11" r="6.5"></circle>
             <path d="m16 16 4 4M8.5 11h5"></path>
           </svg>
         </span>
+        <span id="webEmptyBadge" class="engine-empty-badge" aria-hidden="true" hidden></span>
         <h2 id="emptyTitle">没有找到匹配项</h2>
         <p id="emptyMessage">试试更短的关键词，或切换模糊搜索。</p>
+        <div id="webEmptyShortcut" class="web-empty-shortcut" hidden><kbd>Alt 1</kbd> 书签 <kbd>Alt 2</kbd> Google <kbd>Alt 3</kbd> 百度</div>
         <div class="empty-actions">
           <button id="emptyClearButton" class="state-action-button" type="button" hidden>清空搜索</button>
           <button id="emptyScopeButton" class="state-action-button" type="button" hidden>搜索全部书签</button>
@@ -137,8 +174,9 @@
 
     <footer class="shortcut-footer" aria-label="键盘操作提示">
       <span><kbd>Enter</kbd> <span id="enterActionLabel">打开</span></span>
-      <span><kbd>↑ ↓</kbd> 切换</span>
-      <span><kbd>Alt ↑</kbd> 上级</span>
+      <span id="resultNavigationHint"><kbd>↑ ↓</kbd> 切换</span>
+      <span id="parentFolderHint"><kbd>Alt ↑</kbd> 上级</span>
+      <span id="webBackgroundHint" hidden><kbd data-background-shortcut>Ctrl Enter</kbd> 后台</span>
       <button id="shortcutHelpButton" class="shortcut-help-button" type="button" aria-label="查看所有键盘快捷键">
         <kbd>?</kbd> 快捷键
       </button>
@@ -208,16 +246,24 @@
       </div>
       <div id="shortcutHelpBody" class="shortcut-help-body" tabindex="0" role="region" aria-label="快捷键说明内容">
         <section class="shortcut-group" aria-labelledby="commandHelpTitle">
-          <h3 id="commandHelpTitle">输入框命令</h3>
-          <p>首字符 / 列出命令，继续输入过滤；↑ ↓ 选择，Enter 或点击执行，Esc 退出。输入不会执行，也不计搜索历史。// 转义为普通 / 开头搜索。</p>
-          <div class="shortcut-row"><span>仅清空搜索历史（需确认）</span><kbd>/clear</kbd></div>
-          <div class="shortcut-row"><span>清空搜索历史、最近使用和使用统计（需确认，不删除书签或设置）</span><kbd>/clear all</kbd></div>
+          <h3 id="commandHelpTitle">书签模式输入框命令</h3>
+          <p>书签模式下，首字符 / 列出命令，继续输入过滤；↑ ↓ 选择，Enter 或点击执行，Esc 退出。输入不会执行，也不计搜索历史。// 转义为普通 / 开头搜索。网页模式中的 / 始终作为搜索关键词。</p>
+          <div class="shortcut-row"><span>清空全部搜索模式的历史（需确认）</span><kbd>/clear</kbd></div>
+          <div class="shortcut-row"><span>清空全部搜索历史、最近使用和使用统计（需确认，不删除书签或设置）</span><kbd>/clear all</kbd></div>
           <div class="shortcut-row"><span>命令说明与快捷键</span><kbd>/help</kbd></div>
           <div class="shortcut-row"><span>打开设置</span><kbd>/settings</kbd></div>
           <div class="shortcut-row"><span>根目录 / 上级目录</span><kbd>/home /back</kbd></div>
           <div class="shortcut-row"><span>外观模式</span><kbd>/theme system|light|dark</kbd></div>
           <div class="shortcut-row"><span>模糊搜索</span><kbd>/fuzzy on|off</kbd></div>
           <div class="shortcut-row"><span>网站图标</span><kbd>/favicon on|off</kbd></div>
+        </section>
+        <section class="shortcut-group" aria-labelledby="searchModeHelpTitle">
+          <h3 id="searchModeHelpTitle">搜索模式</h3>
+          <div class="shortcut-row"><span>切换到书签搜索</span><kbd>Alt 1</kbd></div>
+          <div class="shortcut-row"><span>切换到 Google 搜索</span><kbd>Alt 2</kbd></div>
+          <div class="shortcut-row"><span>切换到百度搜索</span><kbd>Alt 3</kbd></div>
+          <div class="shortcut-row"><span>网页搜索：新标签页 / 后台 / 当前页</span><kbd>Enter / Ctrl Enter / Shift Enter</kbd></div>
+          <p>切换模式保留当前关键词并记住上次模式。三种模式分别保存最近搜索；清空搜索历史会同时清除三种模式的关键词。</p>
         </section>
         <section class="shortcut-group" aria-labelledby="browseShortcutTitle">
           <h3 id="browseShortcutTitle">浏览目录</h3>
@@ -348,7 +394,7 @@
           <svg data-icon="trash" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5"></path>
           </svg>
-          清除最近使用和搜索历史
+          清除最近使用和全部搜索历史
         </button>
       </div>
 

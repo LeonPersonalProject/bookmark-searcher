@@ -1,9 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  buildWebSearchUrl,
   fuzzyMatch,
   getMatchDetails,
   getUsageScore,
+  getWebSearchEngine,
+  normalizeSearchMode,
   matchesDomain,
   parseSearchQuery,
   prepareSearchItem,
@@ -221,6 +224,28 @@ test('空查询与无结果详情保持稳定格式，不返回无关高亮', ()
     assert.deepEqual(details.matches, []);
     assert.equal(details.primaryKind, null);
   }
+});
+
+test('网页搜索模式与地址生成保留完整关键词', () => {
+  assert.equal(normalizeSearchMode('google'), 'google');
+  assert.equal(normalizeSearchMode('baidu'), 'baidu');
+  assert.equal(normalizeSearchMode('invalid'), 'bookmark');
+  assert.equal(normalizeSearchMode(undefined), 'bookmark');
+  assert.equal(getWebSearchEngine('bookmark'), null);
+  assert.equal(getWebSearchEngine('google').queryParam, 'q');
+  assert.equal(getWebSearchEngine('baidu').queryParam, 'wd');
+
+  const keyword = ' Chrome 扩展 & + ? # % / ';
+  const google = new URL(buildWebSearchUrl('google', keyword));
+  assert.equal(google.origin, 'https://www.google.com');
+  assert.equal(google.pathname, '/search');
+  assert.equal(google.searchParams.get('q'), keyword.trim());
+  const baidu = new URL(buildWebSearchUrl('baidu', keyword));
+  assert.equal(baidu.origin, 'https://www.baidu.com');
+  assert.equal(baidu.pathname, '/s');
+  assert.equal(baidu.searchParams.get('wd'), keyword.trim());
+  assert.equal(buildWebSearchUrl('google', '   '), '');
+  assert.equal(buildWebSearchUrl('bookmark', 'Atlas'), '');
 });
 
 test('原地更新书签标题或路径后，拼音评分与高亮缓存同步失效', () => {

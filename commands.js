@@ -6,7 +6,7 @@
   'use strict';
 
   const commands = [
-    { name: 'clear', usage: '/clear [all]', description: '清空搜索历史；all 同时清空最近使用和使用统计', args: ['', 'all'] },
+    { name: 'clear', usage: '/clear [all]', description: '清空全部搜索模式的历史；all 同时清空最近使用和使用统计', args: ['', 'all'] },
     { name: 'help', usage: '/help', description: '命令说明与键盘快捷键', args: [''] },
     { name: 'settings', usage: '/settings', description: '打开设置', args: [''] },
     { name: 'home', usage: '/home', description: '返回全部书签', args: [''] },

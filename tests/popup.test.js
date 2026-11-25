@@ -116,7 +116,7 @@ test('// 搜索字面斜杠，仍能打开书签与重放历史', () => {
 test('/clear 和 /clear all 确认、取消及清理范围', async () => {
   for (const command of ['/clear', '/clear all']) {
     const popup = createPopup();
-    popup.run("searchHistory = ['Atlas']; recentBookmarks = [{ id: '1' }]; usageStats = { '1': { count: 2 } };");
+    popup.run("searchHistory = ['Atlas']; recentBookmarks = [{ id: '1', type: 'bookmark', title: 'Atlas A', url: 'https://atlas-a.example/', path: '根目录', parentId: null }]; usageStats = { '1': { count: 2, lastUsed: 123 } };");
     popup.type(command);
     assert.equal(popup.run('searchHistory.length'), 1);
     popup.key('Enter');
