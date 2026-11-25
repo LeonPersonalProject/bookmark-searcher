@@ -27,6 +27,10 @@ release/
 # Temporary files
 *.tmp
 .cache/
+.qwenwork-media-result-*.json
+
+# Local design working files
+design/search-mode/
 
 # Environment variables
 .env

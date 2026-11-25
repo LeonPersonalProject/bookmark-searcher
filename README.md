@@ -202,6 +202,11 @@
 ```
 bookmark-searcher/
 ├── .github/workflows/       # CI 与发布工作流
+├── design/                 # 设计资料与界面验证截图
+│   ├── mockups/            # 主题与品牌设计稿
+│   ├── screenshots/        # 主题与无障碍验证截图
+│   └── search-mode/        # 搜索模式设计稿与验证截图
+├── docs/                   # 性能说明与历史清理记录
 ├── manifest.json          # 扩展配置文件（Manifest V3）
 ├── popup.html             # 弹出窗口的 HTML 结构
 ├── popup.css              # 弹出窗口的样式文件
@@ -327,7 +332,7 @@ node scripts/benchmark.cjs
 
 数万条书签的首次拼音查询需要按需建立索引，可能比后续查询明显慢；当前弹窗会话会复用缓存。使用当前文件夹范围可减少一次处理的数据量。实际耗时取决于书签内容与设备，应结合基准和浏览器体验判断。
 
-本地测量结果、查询顺序和测量限制见 [性能测量说明](PERFORMANCE.md)。
+本地测量结果、查询顺序和测量限制见 [性能测量说明](docs/PERFORMANCE.md)。
 
 GitHub Actions 会在提交和 Pull Request 中执行静态检查与单元测试、验证发布包，并通过独立作业安装开发用 Playwright/Chromium，运行浏览器界面检查并保存截图。打 `v*` 标签时还会校验标签版本与 Manifest 版本一致。
 
