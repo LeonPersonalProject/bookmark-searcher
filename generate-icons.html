@@ -66,7 +66,7 @@
 <body>
   <div class="container">
     <h1>🎨 书签搜索器图标生成器</h1>
-    <p>索引列表与书签光标，采用深绿、薄荷绿和白色。16px 图标已单独调整线条和间距。</p>
+    <p>索引列表与书签光标，采用透明玻璃、薄荷绿和珍珠白多层材质。</p>
 
     <div class="icons">
       <div class="icon-item">
@@ -101,42 +101,14 @@
     function drawIcon(canvasId, size) {
       const canvas = document.getElementById(canvasId);
       const ctx = canvas.getContext('2d');
-      const isSmall = size === 16;
-      const designSize = isSmall ? 16 : 128;
-
-      ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.scale(size / designSize, size / designSize);
-      ctx.fillStyle = '#164F49';
-      roundRect(ctx, 0, 0, designSize, designSize, isSmall ? 3.5 : 28);
-
-      // 16px 使用更粗的横线与更宽的书签，保持工具栏里的辨识度。
-      const rows = isSmall
-        ? [[3, 4, 5], [3, 7.25, 4], [3, 10.5, 5]]
-        : [[26, 36, 36], [26, 59, 28], [26, 82, 36]];
-      ctx.fillStyle = '#85DFC6';
-      for (const [x, y, width] of rows) {
-        roundRect(ctx, x, y, width, isSmall ? 1.5 : 10, isSmall ? 0.75 : 5);
-      }
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fill(new Path2D(isSmall
-        ? 'M9.75 3H12.25Q13 3 13 3.75V13L11 11.5L9 13V3.75Q9 3 9.75 3Z'
-        : 'M78 28H98Q102 28 102 32V100L88 90L74 100V32Q74 28 78 28Z'));
-      ctx.restore();
+      const image = new Image();
+      image.onload = () => {
+        ctx.clearRect(0, 0, size, size);
+        ctx.drawImage(image, 0, 0, size, size);
+      };
+      image.src = size === 16 ? 'logo-small.svg' : 'logo.svg';
     }
 
-    function roundRect(ctx, x, y, width, height, radius) {
-      ctx.beginPath();
-      ctx.moveTo(x + radius, y);
-      ctx.arcTo(x + width, y, x + width, y + height, radius);
-      ctx.arcTo(x + width, y + height, x, y + height, radius);
-      ctx.arcTo(x, y + height, x, y, radius);
-      ctx.arcTo(x, y, x + width, y, radius);
-      ctx.closePath();
-      ctx.fill();
-    }
 
     // 下载图标
     function downloadIcon(canvasId, size) {

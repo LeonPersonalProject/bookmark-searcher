@@ -1,10 +1,13 @@
 <svg width="48" height="48" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <title>书签搜索器：索引光标</title>
-  <rect width="16" height="16" rx="3.5" fill="#164F49"/>
-  <g fill="#85DFC6">
-    <rect x="3" y="4" width="5" height="1.5" rx="0.75"/>
-    <rect x="3" y="7.25" width="4" height="1.5" rx="0.75"/>
-    <rect x="3" y="10.5" width="5" height="1.5" rx="0.75"/>
-  </g>
-  <path d="M9.75 3H12.25Q13 3 13 3.75V13L11 11.5L9 13V3.75Q9 3 9.75 3Z" fill="#FFFFFF"/>
+  <title>书签搜索器：16 像素液态玻璃索引光标</title>
+  <defs>
+    <linearGradient id="small-brand-tile" x1="2" y1="1" x2="14" y2="15" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF" stop-opacity=".5"/><stop offset=".5" stop-color="#E9F4F5" stop-opacity=".16"/><stop offset="1" stop-color="#89AFB8" stop-opacity=".12"/></linearGradient>
+    <linearGradient id="small-brand-mint" x1="3" y1="4" x2="8" y2="13" gradientUnits="userSpaceOnUse"><stop stop-color="#C8F2E5"/><stop offset=".5" stop-color="#79C9B7"/><stop offset="1" stop-color="#4C988B"/></linearGradient>
+    <linearGradient id="small-brand-pearl" x1="9" y1="3" x2="14" y2="14" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#D7E9EC" stop-opacity=".8"/></linearGradient>
+  </defs>
+  <rect x="1.5" y="2" width="14" height="13.5" rx="3.2" fill="#41636B" fill-opacity=".28"/>
+  <rect x="1.5" y="1" width="14" height="13.5" rx="3.2" fill="url(#small-brand-tile)" stroke="#FFFFFF" stroke-opacity=".82" stroke-width=".7"/>
+  <path d="M3.5 4.5h4.8M3.5 8h3.8M3.5 11.5h4.8" stroke="url(#small-brand-mint)" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M10 2.5h2.5q1 0 1 1V14l-3-2.2L8 14V3.5q0-1 1-1Z" fill="url(#small-brand-pearl)" stroke="#FFFFFF" stroke-width=".5"/>
+  <path d="M3 4.2C3.4 2.5 5.2 2 8 2h4" stroke="#FFFFFF" stroke-opacity=".92" stroke-width=".65" stroke-linecap="round"/>
 </svg>

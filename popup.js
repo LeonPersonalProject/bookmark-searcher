@@ -1317,7 +1317,26 @@ function iconSvg(name) {
   if (name === 'brand') {
     const brands = {
       classic: '<path fill="currentColor" stroke="none" d="M6 3h3v3h6V3h3v3h3v12h-3v3h-3v-3H9v3H6v-3H3V6h3Zm0 6v3h3V9Zm9 0v3h3V9Z"/>',
-      ocean: '<path d="M5 2h11l4 4v16l-8-5-8 5V3M8 5v10M16 6h5M2 8h3"/>',
+      ocean: `<defs>
+  <linearGradient id="liquid-brand-tile" x1="3" y1="3" x2="21" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF" stop-opacity=".3"/><stop offset=".42" stop-color="#E9F4F5" stop-opacity=".07"/><stop offset="1" stop-color="#89AFB8" stop-opacity=".06"/></linearGradient>
+  <linearGradient id="liquid-brand-edge" x1="4" y1="3" x2="20" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF" stop-opacity=".98"/><stop offset=".38" stop-color="#FFFFFF" stop-opacity=".36"/><stop offset=".72" stop-color="#6C919A" stop-opacity=".2"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".62"/></linearGradient>
+  <linearGradient id="liquid-brand-mint" x1="5" y1="6" x2="13" y2="18" gradientUnits="userSpaceOnUse"><stop stop-color="#BFEADF"/><stop offset=".5" stop-color="#79C9B7"/><stop offset="1" stop-color="#4C988B"/></linearGradient>
+  <linearGradient id="liquid-brand-pearl" x1="13" y1="5" x2="20" y2="21" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF" stop-opacity=".94"/><stop offset=".42" stop-color="#F3FAFB" stop-opacity=".66"/><stop offset="1" stop-color="#C4DCE1" stop-opacity=".42"/></linearGradient>
+  <linearGradient id="liquid-brand-reflection" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#FFFFFF" stop-opacity="0"/><stop offset=".48" stop-color="#FFFFFF" stop-opacity=".78"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></linearGradient>
+  <clipPath id="liquid-brand-bookmark-clip"><path d="M14.4 4.9h3.5q1.4 0 1.4 1.4v14.1l-3.8-2.7-3.8 2.7V6.3q0-1.4 1.4-1.4Z"/></clipPath>
+  <clipPath id="liquid-brand-tile-clip"><path d="M5 2.8h14q2.2 0 2.2 2.2v14q0 2.2-2.2 2.2H5q-2.2 0-2.2-2.2V5q0-2.2 2.2-2.2Z"/></clipPath>
+  <filter id="liquid-brand-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.4"/></filter>
+  <filter id="liquid-brand-specular" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur in="SourceAlpha" stdDeviation=".55" result="blur"/><feSpecularLighting in="blur" surfaceScale="3" specularConstant=".75" specularExponent="18" lighting-color="#FFFFFF" result="specular"><feDistantLight azimuth="225" elevation="55"/></feSpecularLighting><feComposite in="specular" in2="SourceAlpha" operator="in" result="lit"/><feComposite in="SourceGraphic" in2="lit" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/></filter>
+</defs>
+<path d="M5 3.7h14q2.2 0 2.2 2.2v14q0 2.2-2.2 2.2H5q-2.2 0-2.2-2.2v-14q0-2.2 2.2-2.2Z" fill="#41636B" fill-opacity=".2" stroke="#FFFFFF" stroke-opacity=".16" stroke-width=".7"/>
+<path d="M5 2.8h14q2.2 0 2.2 2.2v14q0 2.2-2.2 2.2H5q-2.2 0-2.2-2.2V5q0-2.2 2.2-2.2Z" fill="url(#liquid-brand-tile)" stroke="url(#liquid-brand-edge)" stroke-width=".55"/>
+<g clip-path="url(#liquid-brand-tile-clip)"><path d="M-4 20 20-4" fill="none" stroke="url(#liquid-brand-reflection)" stroke-width="3" opacity=".28"/></g>
+<path d="M3.45 17.8v1.1q0 1.75 1.75 1.75h13.6q1.75 0 1.75-1.75v-1.1" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width=".65" stroke-linecap="round"/>
+<ellipse cx="8" cy="4.1" rx="6.8" ry="2.3" fill="#FFFFFF" stroke="none" opacity=".32" filter="url(#liquid-brand-blur)"/>
+<path d="M4.2 6.2C4.6 4.1 6.5 3.35 10 3.35h8.2" fill="none" stroke="#FFFFFF" stroke-opacity=".82" stroke-width=".65" stroke-linecap="round"/>
+<g transform="translate(0 .75)" opacity=".32" filter="url(#liquid-brand-blur)"><path d="M5.6 7.2h7.1M5.6 11.8h5.7M5.6 16.4h7.1" fill="none" stroke="#174B46" stroke-width="2" stroke-linecap="round"/><path d="M14.4 4.9h3.5q1.4 0 1.4 1.4v14.1l-3.8-2.7-3.8 2.7V6.3q0-1.4 1.4-1.4Z" fill="#174B46" stroke="none"/></g>
+<g filter="url(#liquid-brand-specular)"><path d="M5.6 7.2h7.1M5.6 11.8h5.7M5.6 16.4h7.1" fill="none" stroke="url(#liquid-brand-mint)" stroke-width="1.7" stroke-linecap="round"/><path d="M14.4 4.9h3.5q1.4 0 1.4 1.4v14.1l-3.8-2.7-3.8 2.7V6.3q0-1.4 1.4-1.4Z" fill="none" stroke="#D9F3F5" stroke-opacity=".35" stroke-width="2.2" filter="url(#liquid-brand-blur)"/><path d="M14.4 4.9h3.5q1.4 0 1.4 1.4v14.1l-3.8-2.7-3.8 2.7V6.3q0-1.4 1.4-1.4Z" fill="url(#liquid-brand-pearl)" stroke="#FFFFFF" stroke-opacity=".66" stroke-width=".45"/><g clip-path="url(#liquid-brand-bookmark-clip)"><path d="M9 17 22 4" fill="none" stroke="url(#liquid-brand-reflection)" stroke-width="2.4" opacity=".72"/><path d="M12 19 23 8" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width=".6"/></g><path d="M13.1 6.8q.3-1.25 1.8-1.25h3.1" fill="none" stroke="#FFFFFF" stroke-opacity=".9" stroke-width=".7" stroke-linecap="round"/></g>
+<circle cx="18.3" cy="7.2" r="1.25" fill="#FFFFFF" stroke="none" opacity=".28"/>`,
       matcha: '<path d="M3 4h18v16H3ZM7 8l4 4-4 4M13 16h5"/>',
       mono: '<path fill="currentColor" stroke="none" d="M4 3h7c7 0 10 4 10 9s-3 9-10 9H4Zm5 4v10h2c4 0 5-2 5-5s-1-5-5-5Z"/>',
       sunset: '<path d="m12 2 3 3 4 1 1 4 2 2-2 3-1 4-4 1-3 2-3-2-4-1-1-4-2-3 2-2 1-4 4-1Z"/><circle cx="12" cy="12" r="6"/><path d="M9 8h6v9l-3-2-3 2Z"/>',
@@ -1344,24 +1363,6 @@ function iconSvg(name) {
       'external-link': 'M13 3h8v8M18 6h-3v3h-3v3H9v3M9 5H3v16h16v-6'
     };
     shape = `<path d="${pixels[name] || pixels.globe}"/>`;
-  } else if (theme === 'ocean') {
-    const hud = {
-      folder: 'M2 8V3h7l3 4h10v11l-4 4H2V11M5 11h12l3-2M6 18h8',
-      globe: 'M8 2h8l6 6v8l-6 6H8l-6-6V8ZM2 12h20M12 2v20M6 7h12M6 17h12',
-      search: 'M7 2h7l5 5v7l-5 5H7l-5-5V7ZM17 17l5 5M6 10h9M10 6v9',
-      settings: 'M2 6h7m5 0h8M2 18h12m5 0h3M9 3h5v6H9ZM14 15h5v6h-5Z',
-      'chevron-right': 'M6 3l9 9-9 9M15 6l6 6-6 6',
-      more: 'M2 10h4v4H2M10 10h4v4h-4M18 10h4v4h-4',
-      close: 'M3 3l7 7m4 4 7 7M21 3l-7 7m-4 4-7 7',
-      trash: 'M2 6h20M9 6V2h6v4M5 9v9l3 4h8l3-4V9M10 10v7m4-7v7',
-      edit: 'M2 22l2-8L17 1l6 6-13 13ZM14 4l6 6M4 14l6 6',
-      pin: 'M7 2h10l-2 8 6 5H3l6-5ZM12 15v7',
-      copy: 'M8 8h14v10l-4 4H8ZM3 16V2h10l3 3v3',
-      history: 'M2 2v7h7M2 9l5-7h10l5 5v10l-5 5H7l-5-5M12 5v7l5 3',
-      warning: 'M10 2h4l9 18-2 2H3l-2-2ZM12 8v7m0 3v1',
-      'external-link': 'M13 2h9v9M22 2 11 13M8 4H2v14l4 4h14v-8'
-    };
-    shape = `<path d="${hud[name] || hud.globe}"/>`;
   } else if (theme === 'matcha') {
     const terminal = {
       folder: 'M8 9h3v3h5v5H8Z',
