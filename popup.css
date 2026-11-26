@@ -3237,6 +3237,104 @@ body[data-color-theme="ocean"] :is(.mode-menu, .search-history, .bookmark-action
   -webkit-backdrop-filter: blur(14px) saturate(170%);
 }
 
+/* 液态玻璃：路径标题与文字浮层 */
+body[data-color-theme="ocean"] .context-bar {
+  z-index: 15;
+  min-height: 34px;
+  margin: 0 12px 6px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background-color: var(--apple-clear);
+  background-image: var(--apple-sheen), var(--apple-edge);
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.62), inset 0 -1px 1px rgba(72,93,101,.1), 0 4px 12px var(--apple-shadow);
+  backdrop-filter: blur(10px) saturate(175%);
+  -webkit-backdrop-filter: blur(10px) saturate(175%);
+}
+body[data-color-theme="ocean"] .section-heading {
+  min-height: 32px;
+  margin: 4px 12px 6px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background-color: var(--apple-clear);
+  background-image: var(--apple-sheen), var(--apple-edge);
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.58), 0 3px 10px var(--apple-shadow);
+  backdrop-filter: blur(9px) saturate(170%);
+  -webkit-backdrop-filter: blur(9px) saturate(170%);
+}
+body.dark-mode[data-color-theme="ocean"] :is(.context-bar, .section-heading) {
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 0 1px 1px rgba(255,255,255,.4), 0 4px 12px rgba(0,0,0,.12);
+}
+
+body[data-color-theme="ocean"] .search-section { z-index: 30; }
+body[data-color-theme="ocean"] :is(.mode-menu, .search-history) {
+  border-color: transparent;
+  background-color: rgba(247,251,252,.9);
+  background-image: var(--apple-sheen), var(--apple-edge);
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+  box-shadow: 0 20px 46px var(--apple-shadow), inset 0 1px 1px rgba(255,255,255,.82);
+  backdrop-filter: blur(18px) saturate(175%);
+  -webkit-backdrop-filter: blur(18px) saturate(175%);
+}
+body.dark-mode[data-color-theme="ocean"] :is(.mode-menu, .search-history) {
+  background-color: rgba(17,25,30,.92);
+  box-shadow: 0 20px 46px rgba(0,0,0,.32), inset 0 1px 1px rgba(255,255,255,.42);
+}
+body[data-color-theme="ocean"] .mode-option.selected,
+body[data-color-theme="ocean"] .mode-option:hover,
+body[data-color-theme="ocean"] .history-item.selected,
+body[data-color-theme="ocean"] .history-item:hover {
+  background-color: var(--apple-clear-strong);
+  background-image: var(--apple-sheen);
+}
+
+/* 路径与分组标题的独立光学高光 */
+body[data-color-theme="ocean"] :is(.context-bar, .section-heading) {
+  isolation: isolate;
+  background-color: var(--apple-clear-strong);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), inset 0 1px 1px rgba(255,255,255,.8), inset 0 -1px 1px rgba(255,255,255,.18), 0 5px 14px var(--apple-shadow);
+}
+body[data-color-theme="ocean"] :is(.context-bar, .section-heading)::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 0 0, rgba(255,255,255,.82), transparent 24%),
+    radial-gradient(circle at 100% 100%, rgba(255,255,255,.32), transparent 22%),
+    linear-gradient(180deg, rgba(255,255,255,.24), transparent 52%);
+  pointer-events: none;
+}
+body[data-color-theme="ocean"] :is(.context-bar, .section-heading)::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 14px;
+  width: 56%;
+  height: 2px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.96) 42%, transparent);
+  pointer-events: none;
+}
+body[data-color-theme="ocean"] :is(.context-bar, .section-heading) > * {
+  position: relative;
+  z-index: 1;
+}
+body.dark-mode[data-color-theme="ocean"] :is(.context-bar, .section-heading)::before {
+  background:
+    radial-gradient(circle at 0 0, rgba(255,255,255,.54), transparent 24%),
+    radial-gradient(circle at 100% 100%, rgba(255,255,255,.22), transparent 22%),
+    linear-gradient(180deg, rgba(255,255,255,.12), transparent 52%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
