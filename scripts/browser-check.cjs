@@ -460,7 +460,7 @@ function installFixture(failures = {}) {
             assert.notEqual(glow.search, 'none');
             assert.doesNotMatch(glow.search, /rgba\(0, 0, 0, 0\)/);
             assert.equal(glow.clip, 'none');
-            assert.match(glow.icon, /drop-shadow/);
+            assert.equal(glow.icon, 'none');
             assert.match(glow.selected, /inset/);
             assert.equal(glow.text, 'none');
             assert.equal(glow.favicon, 'none');
@@ -469,7 +469,7 @@ function installFixture(failures = {}) {
             await page.evaluate(() => hideSearchHistory());
             await input.blur();
           }
-          const names = { classic: '像素街机', ocean: '赛博朋克', matcha: '黑客终端', mono: '瑞士极简', sunset: '复古纸张', candy: '软糖乐园' };
+          const names = { classic: '像素街机', ocean: '液态玻璃', matcha: '黑客终端', mono: '瑞士极简', sunset: '复古纸张', candy: '软糖乐园' };
           await page.screenshot({ animations: 'disabled', path: path.join(output, `${names[theme]}-${dark ? 'dark' : 'light'}.png`) });
           await page.locator('#settingsButton').click();
           await page.screenshot({ animations: 'disabled', path: path.join(output, `${names[theme]}-${dark ? 'dark' : 'light'}-settings.png`) });
