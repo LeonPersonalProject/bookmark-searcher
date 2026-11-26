@@ -187,7 +187,7 @@ body[data-color-theme="ocean"] {
   --apple-shadow: rgba(34, 55, 63, .12);
   --liquid-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 600'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='1' y2='1'%3E%3Cstop stop-color='%239FC8D0'/%3E%3Cstop offset='1' stop-color='%23DCE7E8'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='1' y2='1'%3E%3Cstop stop-color='%23E5C4A3'/%3E%3Cstop offset='1' stop-color='%23F1E7DC'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='1' y2='1'%3E%3Cstop stop-color='%23AABCC4'/%3E%3Cstop offset='1' stop-color='%23D8DEE1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M-70 72C18-30 154 2 151 99c-3 95-108 87-221 170Z'/%3E%3Cpath fill='url(%23b)' d='M319-48c112 71 131 190 37 218-83 25-122-69-96-142 12-34 32-57 59-76Z'/%3E%3Cpath fill='url(%23c)' d='M158 650c-38-85-14-186 76-196 82-9 141 50 193 114v82Z'/%3E%3Ccircle cx='38' cy='370' r='62' fill='%23EEF4F4' fill-opacity='.8'/%3E%3C/svg%3E");
   background-color: var(--page-background);
-  background-image: linear-gradient(145deg, #F2F5F5, #E8EDEF 58%, #F1EEE9);
+  background-image: none;
 }
 
 body.dark-mode[data-color-theme="ocean"] {
@@ -234,7 +234,7 @@ body.dark-mode[data-color-theme="ocean"] {
   --apple-shadow: rgba(0,0,0,.22);
   --liquid-scene: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 600'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='1' y2='1'%3E%3Cstop stop-color='%2356747C'/%3E%3Cstop offset='1' stop-color='%23353F44'/%3E%3C/linearGradient%3E%3ClinearGradient id='b' x2='1' y2='1'%3E%3Cstop stop-color='%23766755'/%3E%3Cstop offset='1' stop-color='%233C3833'/%3E%3C/linearGradient%3E%3ClinearGradient id='c' x2='1' y2='1'%3E%3Cstop stop-color='%23475259'/%3E%3Cstop offset='1' stop-color='%23292F33'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M-70 72C18-30 154 2 151 99c-3 95-108 87-221 170Z'/%3E%3Cpath fill='url(%23b)' d='M319-48c112 71 131 190 37 218-83 25-122-69-96-142 12-34 32-57 59-76Z'/%3E%3Cpath fill='url(%23c)' d='M158 650c-38-85-14-186 76-196 82-9 141 50 193 114v82Z'/%3E%3Ccircle cx='38' cy='370' r='62' fill='%23707C81' fill-opacity='.34'/%3E%3C/svg%3E");
   background-color: var(--page-background);
-  background-image: linear-gradient(145deg, #1B1F22, #22272A 58%, #292622);
+  background-image: none;
 }
 
 
@@ -3333,6 +3333,15 @@ body.dark-mode[data-color-theme="ocean"] :is(.context-bar, .section-heading)::be
     radial-gradient(circle at 0 0, rgba(255,255,255,.54), transparent 24%),
     radial-gradient(circle at 100% 100%, rgba(255,255,255,.22), transparent 22%),
     linear-gradient(180deg, rgba(255,255,255,.12), transparent 52%);
+}
+
+/* 液态玻璃：关闭彩色壁纸，仅保留明暗底色与控件光学材质 */
+body[data-color-theme="ocean"]::before,
+body[data-color-theme="ocean"] .container::before {
+  display: none;
+}
+body[data-color-theme="ocean"] :is(.container, .settings-content) {
+  --apple-wallpaper: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
