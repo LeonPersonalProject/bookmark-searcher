@@ -144,13 +144,13 @@ body.dark-mode[data-color-theme="candy"] {
 
 /* 液态玻璃：高透射珠光层、曲面高光与柔和折射 */
 body[data-color-theme="ocean"] {
-  --page-background: #F2F5F5;
-  --surface: #F2F5F5;
-  --surface-subtle: #E9EFF0;
-  --surface-hover: #E1E9EB;
-  --text-primary: #17242B;
-  --text-secondary: #4C5D65;
-  --text-tertiary: #4C5D65;
+  --page-background: #F7FAFB;
+  --surface: #F7FAFB;
+  --surface-subtle: #EFF4F5;
+  --surface-hover: #E7EFF1;
+  --text-primary: #101C22;
+  --text-secondary: #3E525B;
+  --text-tertiary: #3E525B;
   --border: rgba(104, 123, 130, 0.18);
   --border-strong: rgba(89, 111, 119, 0.34);
   --accent: #386C76;
@@ -178,10 +178,11 @@ body[data-color-theme="ocean"] {
   --glass-edge: linear-gradient(135deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.28) 30%, rgba(92,119,127,.2) 60%, rgba(255,255,255,.7) 100%);
   --glass-sheen: linear-gradient(180deg, rgba(255,255,255,.3) 0%, rgba(255,255,255,.08) 32%, transparent 58%);
   --apple-wallpaper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 600'%3E%3Cdefs%3E%3ClinearGradient id='bg' x2='1' y2='1'%3E%3Cstop stop-color='%23E2ECEF'/%3E%3Cstop offset='.55' stop-color='%23D7E3E8'/%3E%3Cstop offset='1' stop-color='%23EEE7DF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23bg)'/%3E%3Cpath d='M-92 88C7-39 156 2 151 107c-5 102-118 83-243 190Z' fill='%2399CDD6' fill-opacity='.82'/%3E%3Cpath d='M315-58c119 70 141 194 51 228-88 33-137-58-112-137 12-39 32-69 61-91Z' fill='%23EFC29F' fill-opacity='.82'/%3E%3Cpath d='M126 665c-45-95-12-211 89-221 93-9 155 56 212 129v92Z' fill='%2389B5C5' fill-opacity='.66'/%3E%3Cpath d='M284 211c63-23 117 12 118 72 1 58-59 93-123 75-63-18-91-76-62-121 15-22 37-33 67-26Z' fill='%23C6B5DA' fill-opacity='.42'/%3E%3Ccircle cx='43' cy='372' r='74' fill='%23EEF6F6' fill-opacity='.82'/%3E%3Ccircle cx='348' cy='458' r='43' fill='%23F1D2B8' fill-opacity='.58'/%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-opacity='.34' stroke-width='2'%3E%3Cpath d='M-30 72C60 8 142 124 238 66S382 28 438 92'/%3E%3Cpath d='M-40 108C52 44 142 154 244 100S384 66 438 126' stroke-opacity='.5'/%3E%3Ccircle cx='58' cy='82' r='22'/%3E%3Ccircle cx='338' cy='268' r='34'/%3E%3Cpath d='M48 176C96 230 18 296 64 352s104 54 64 122'/%3E%3C/g%3E%3C/svg%3E");
-  --apple-clear: rgba(255,255,255,.1);
-  --apple-clear-strong: rgba(255,255,255,.18);
-  --apple-regular: rgba(250,252,253,.22);
-  --apple-row: rgba(255,255,255,.14);
+  --apple-clear: rgba(255,255,255,.06);
+  --apple-clear-strong: rgba(255,255,255,.12);
+  --apple-regular: rgba(250,252,253,.18);
+  --apple-row: rgba(255,255,255,.09);
+  --apple-frosted: rgba(247,251,252,.78);
   --apple-edge: linear-gradient(135deg, rgba(255,255,255,1) 0%, rgba(255,255,255,.3) 34%, rgba(104,132,142,.16) 64%, rgba(255,255,255,.72) 100%);
   --apple-sheen: linear-gradient(180deg, rgba(255,255,255,.38) 0%, rgba(255,255,255,.1) 36%, transparent 64%);
   --apple-shadow: rgba(34, 55, 63, .12);
@@ -191,13 +192,13 @@ body[data-color-theme="ocean"] {
 }
 
 body.dark-mode[data-color-theme="ocean"] {
-  --page-background: #1B1F22;
-  --surface: #24292C;
-  --surface-subtle: #2C3337;
-  --surface-hover: #353E42;
+  --page-background: #0F1519;
+  --surface: #171E23;
+  --surface-subtle: #20292F;
+  --surface-hover: #29343B;
   --text-primary: #FFFFFF;
-  --text-secondary: #D0DADD;
-  --text-tertiary: #D0DADD;
+  --text-secondary: #D8E2E5;
+  --text-tertiary: #D8E2E5;
   --border: rgba(214, 224, 226, 0.12);
   --border-strong: rgba(211, 224, 227, 0.25);
   --accent: #C9E4EA;
@@ -225,10 +226,11 @@ body.dark-mode[data-color-theme="ocean"] {
   --glass-edge: linear-gradient(135deg, rgba(255,255,255,.78) 0%, rgba(255,255,255,.13) 31%, rgba(142,160,166,.12) 60%, rgba(255,255,255,.38) 100%);
   --glass-sheen: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.045) 34%, transparent 60%);
   --apple-wallpaper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 600'%3E%3Cdefs%3E%3ClinearGradient id='bg' x2='1' y2='1'%3E%3Cstop stop-color='%2311171C'/%3E%3Cstop offset='.55' stop-color='%231A2227'/%3E%3Cstop offset='1' stop-color='%23231F1B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='600' fill='url(%23bg)'/%3E%3Cpath d='M-92 88C7-39 156 2 151 107c-5 102-118 83-243 190Z' fill='%23385E68' fill-opacity='.62'/%3E%3Cpath d='M315-58c119 70 141 194 51 228-88 33-137-58-112-137 12-39 32-69 61-91Z' fill='%23705A46' fill-opacity='.55'/%3E%3Cpath d='M126 665c-45-95-12-211 89-221 93-9 155 56 212 129v92Z' fill='%232A4B59' fill-opacity='.64'/%3E%3Cpath d='M284 211c63-23 117 12 118 72 1 58-59 93-123 75-63-18-91-76-62-121 15-22 37-33 67-26Z' fill='%2348425B' fill-opacity='.44'/%3E%3Ccircle cx='43' cy='372' r='74' fill='%235E6C70' fill-opacity='.22'/%3E%3Ccircle cx='348' cy='458' r='43' fill='%23735F4A' fill-opacity='.28'/%3E%3Cg fill='none' stroke='%23FFFFFF' stroke-opacity='.34' stroke-width='2'%3E%3Cpath d='M-30 72C60 8 142 124 238 66S382 28 438 92'/%3E%3Cpath d='M-40 108C52 44 142 154 244 100S384 66 438 126' stroke-opacity='.5'/%3E%3Ccircle cx='58' cy='82' r='22'/%3E%3Ccircle cx='338' cy='268' r='34'/%3E%3Cpath d='M48 176C96 230 18 296 64 352s104 54 64 122'/%3E%3C/g%3E%3C/svg%3E");
-  --apple-clear: rgba(255,255,255,.045);
-  --apple-clear-strong: rgba(255,255,255,.1);
-  --apple-regular: rgba(15,22,27,.16);
-  --apple-row: rgba(255,255,255,.085);
+  --apple-clear: rgba(255,255,255,.03);
+  --apple-clear-strong: rgba(255,255,255,.075);
+  --apple-regular: rgba(15,22,27,.12);
+  --apple-row: rgba(255,255,255,.065);
+  --apple-frosted: rgba(15,22,27,.88);
   --apple-edge: linear-gradient(135deg, rgba(255,255,255,.96) 0%, rgba(255,255,255,.24) 34%, rgba(170,190,196,.16) 64%, rgba(255,255,255,.56) 100%);
   --apple-sheen: linear-gradient(180deg, rgba(255,255,255,.3) 0%, rgba(255,255,255,.07) 36%, transparent 64%);
   --apple-shadow: rgba(0,0,0,.22);
@@ -3365,6 +3367,24 @@ body.dark-mode[data-color-theme="ocean"] .section-heading h2 {
 }
 body.dark-mode[data-color-theme="ocean"] :is(.section-meta, .section-toggle-button, .result-count, .breadcrumb-item) {
   color: #D4DEE2;
+}
+
+/* 重叠功能层统一使用高模糊毛玻璃，主内容保持高透亮 */
+body[data-color-theme="ocean"] :is(.settings-content, .mode-menu, .search-history, .bookmark-actions, .shortcut-help-content, .confirm-content, .bookmark-editor-content) {
+  background-color: var(--apple-frosted);
+  background-image: var(--apple-sheen), var(--apple-edge);
+  background-size: auto;
+  background-position: 0 0;
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+}
+body.dark-mode[data-color-theme="ocean"] :is(.context-bar, .section-heading) {
+  background-color: rgba(13,20,25,.76);
+}
+body.dark-mode[data-color-theme="ocean"] :is(.section-meta, .section-toggle-button, .result-count, .breadcrumb-item) {
+  color: #DFE7EA;
 }
 
 @media (prefers-reduced-motion: reduce) {
