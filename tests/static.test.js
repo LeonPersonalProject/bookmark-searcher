@@ -101,6 +101,19 @@ test('搜索模式菜单提供三种模式、快捷键和单选语义', () => {
   assert.match(popupScript, /function executeWebSearch\(disposition = 'foreground'\)/);
 });
 
+test('搜索引擎在菜单、搜索框、结果与空状态使用内联官方矢量标志', () => {
+  for (const engine of ['google', 'baidu']) {
+    assert.match(html, new RegExp(`data-engine-icon="${engine}"`));
+  }
+  assert.match(popupScript, /function engineIcon\(engine\)/);
+  assert.ok((popupScript.match(/engineIcon\(settings\.searchMode\)/g) || []).length >= 3);
+  for (const color of ['#4285F4', '#34A853', '#FBBC05', '#EA4335', '#2932E1']) {
+    assert.ok(popupScript.includes(color), `缺少官方标志颜色 ${color}`);
+  }
+  assert.match(css, /\.engine-logo\s*\{/);
+  assert.doesNotMatch(html, /<span class="engine-badge" aria-hidden="true">(?:G|百)<\/span>/);
+});
+
 test('动态列表项同步 option 选中状态与搜索展开状态', () => {
   assert.match(popupScript, /setAttribute\('role', 'option'\)/);
   assert.match(popupScript, /setAttribute\('aria-selected', 'false'\)/);

@@ -764,6 +764,28 @@ svg {
   font-weight: 700;
 }
 
+.engine-badge:has(.engine-logo),
+.engine-empty-badge:has(.engine-logo) {
+  padding: 2px;
+  border: 1px solid rgba(32, 45, 52, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 5px rgba(20, 32, 38, 0.08);
+}
+
+.engine-empty-badge:has(.engine-logo) { padding: 9px; }
+
+.engine-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  forced-color-adjust: none;
+}
+
+.engine-logo,
+.engine-logo * {
+  stroke: none;
+}
+
 .web-empty-shortcut {
   margin-top: 14px;
   color: var(--text-tertiary);
