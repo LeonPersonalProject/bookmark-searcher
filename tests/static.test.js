@@ -67,6 +67,24 @@ test('六套配色选项与样式保持同步', () => {
   });
 });
 
+test('所有主题的列表与设置页共用细窄半透明滚动条', () => {
+  const containerRule = css.match(/^:is\(\.content-area, \.settings-body\)\s*\{([^}]*)\}/m);
+  const scrollbarRule = css.match(/^:is\(\.content-area, \.settings-body\)::-webkit-scrollbar\s*\{([^}]*)\}/m);
+  const trackRule = css.match(/^:is\(\.content-area, \.settings-body\)::-webkit-scrollbar-track\s*\{([^}]*)\}/m);
+  const thumbRule = css.match(/^:is\(\.content-area, \.settings-body\)::-webkit-scrollbar-thumb\s*\{([^}]*)\}/m);
+  const chromiumReset = css.match(/@supports selector\(::-webkit-scrollbar\)\s*\{\s*:is\(\.content-area, \.settings-body\)\s*\{([^}]*)\}/);
+
+  assert.ok(containerRule && scrollbarRule && trackRule && thumbRule && chromiumReset);
+  assert.match(containerRule[1], /scrollbar-width:\s*thin/);
+  assert.match(containerRule[1], /scrollbar-color:[^;]*var\(--border-strong\)[^;]*transparent/);
+  assert.match(chromiumReset[1], /scrollbar-width:\s*auto/);
+  assert.match(scrollbarRule[1], /width:\s*5px/);
+  assert.match(trackRule[1], /background:\s*transparent/);
+  assert.match(thumbRule[1], /background:\s*linear-gradient/);
+  assert.match(thumbRule[1], /var\(--surface\)/);
+  assert.match(thumbRule[1], /var\(--border-strong\)/);
+});
+
 test('搜索历史与结果容器提供 listbox 导航语义', () => {
   const searchInput = html.match(/<input\s[^>]*id="searchInput"[^>]*>/)?.[0] || '';
   const historyContainer = html.match(/<div\s[^>]*id="searchHistory"[^>]*>/)?.[0] || '';
